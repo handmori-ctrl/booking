@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#EDEBE8">
+  <meta name="referrer" content="no-referrer">
+  <title>手作森林｜線上約課</title>
+  <style>
+    html, body { margin: 0; background: #EDEBE8; color: #1F1F1F; font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+    .wrap { max-width: 420px; margin: 0 auto; padding: 48px 24px; text-align: center; }
+    .brand { letter-spacing: .2em; font-size: 12px; color: #6b6b6b; margin: 0; }
+    h1 { font-size: 24px; margin: 8px 0 24px; }
+    p { line-height: 1.7; }
+    .msg { min-height: 3.4em; }
+    .btn { display: block; width: 100%; box-sizing: border-box; margin: 12px 0; padding: 14px 16px; border-radius: 12px; border: 0; font-size: 16px; text-decoration: none; cursor: pointer; }
+    .primary { background: #1F1F1F; color: #fff; }
+    .line { background: #06C755; color: #fff; }
+    .ghost { background: transparent; color: #1F1F1F; border: 1px solid #1F1F1F; }
+    .small { font-size: 13px; color: #6b6b6b; }
+    .spin { width: 28px; height: 28px; margin: 0 auto 16px; border: 3px solid #cfcac4; border-top-color: #1F1F1F; border-radius: 50%; animation: s 1s linear infinite; }
+    @keyframes s { to { transform: rotate(360deg); } }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <p class="brand">HANDMORI</p>
+    <h1>手作森林｜線上約課</h1>
+    <div id="spin" class="spin" aria-hidden="true"></div>
+    <p id="msg" class="msg" role="status">正在用 LINE 登入…</p>
+    <div id="actions"></div>
+    <p class="small" id="foot">登入只用來確認是你本人，不會用你的 LINE 發訊息。</p>
+  </main>
+  <!-- LIFF SDK（LINE 官方）-->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script>
+  (function () {
+    // ====== 設定（換網址、換 LIFF 只要改這裡）======
+    var LIFF_ID = '2013121855-CMv9mPNS';
+    // 這個入口頁自己的網址（GitHub Pages）。要和 LINE Developers 裡 LIFF 的 Endpoint URL 一致。
+    var ENTRY_URL = 'https://handmori-ctrl.github.io/booking/';
+    // 約課系統（Apps Script 網頁應用程式）的網址。PoC 先只接示範版；正式版上 v19 之後再填 live。
+    var GAS_EXEC_URLS = {
+      demo: 'https://script.google.com/macros/s/AKfycbz3wplix-IMkMO9kajgexTKQjrKC-yi7CAk3FFzfyGSQqYYuCyDR3tR2MvZ1nxtpYs6/exec',
+      live: '' // 正式版：https://script.google.com/macros/s/AKfycbwiHLX1DeYPOq4eb6k_LiNQekljZHr2QewpeWPuFYBBY809Umsqqz49116-hADkVIVePQ/exec（v19 上線後再填）
+    };
+    var DEFAULT_TARGET = 'demo';
+    var FETCH_TIMEOUT_MS = 20000;
+    // =============================================
+
+    var params = readParams();
+    var target = (params.target && GAS_EXEC_URLS[params.target]) ? params.target : DEFAULT_TARGET;
+    var GAS_EXEC_URL = GAS_EXEC_URLS[target];
+
+    // 老師後台不走 LINE：直接轉過去。
+    if (params.page === 'admin') {
+      window.location.replace(GAS_EXEC_URL + '?page=admin');
+      return;
+    }
+
+    function readParams() {
+      var out = {};
+      var search = window.location.search.replace(/^\?/, '');
+      if (!search) return out;
+      search.split('&').forEach(function (pair) {
+        if (!pair) return;
+        var i = pair.indexOf('=');
+        var k = decodeURIComponent(i < 0 ? pair : pair.slice(0, i));
+        var v = i < 0 ? '' : decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' '));
+        // liff.state 是 LINE 轉回來時夾帶的原始參數（例如 ?page=...）
+        if (k === 'liff.state') {
+          var inner = v.replace(/^[^?]*\?/, '');
+          inner.split('&').forEach(function (p2) {
+            var j = p2.indexOf('=');
+            if (j > 0) out[decodeURIComponent(p2.slice(0, j))] = decodeURIComponent(p2.slice(j + 1));
+          });
+        } else {
+          out[k] = v;
+        }
+      });
+      return out;
+    }
+
+    var msg = document.getElementById('msg');
+    var actions = document.getElementById('actions');
+    var spin = document.getElementById('spin');
+
+    function show(text, buttons) {
+      spin.hidden = !!(buttons && buttons.length);
+      msg.textContent = text;
+      actions.innerHTML = '';
+      (buttons || []).forEach(function (b) {
+        var el = document.createElement(b.href ? 'a' : 'button');
+        el.className = 'btn ' + (b.kind || 'primary');
+        el.textContent = b.label;
+        if (b.href) el.href = b.href;
+        else { el.type = 'button'; el.addEventListener('click', b.onClick); }
+        actions.appendChild(el);
+      });
+    }
+
+    // 直接用一般網址（填手機＋姓名）。不帶任何 LINE 資料。
+    function plainButton() {
+      return { label: '不用 LINE，直接開啟約課頁', href: GAS_EXEC_URL, kind: 'ghost' };
+    }
+
+    function retryButton() {
+      return { label: '再試一次', onClick: function () { window.location.replace(ENTRY_URL + (target !== DEFAULT_TARGET ? '?target=' + target : '')); } };
+    }
+
+    if (typeof liff === 'undefined') {
+      show('LINE 登入元件載入失敗（可能是網路不穩）。', [retryButton(), plainButton()]);
+      return;
+    }
+
+    liff.init({ liffId: LIFF_ID }).then(function () {
+      if (!liff.isLoggedIn()) {
+        if (liff.isInClient()) {
+          liff.login({ redirectUri: window.location.href });
+          return;
+        }
+        // 不是在 LINE 裡打開的（例如電腦或一般瀏覽器）：說明，讓同學自己選。
+        show('建議從「手作森林」官方 LINE 的選單打開。也可以在這裡用 LINE 帳號登入，或直接開啟約課頁（要填手機和姓名）。', [
+          { label: '用 LINE 登入', kind: 'line', onClick: function () { liff.login({ redirectUri: window.location.href }); } },
+          plainButton()
+        ]);
+        return;
+      }
+      var idToken = liff.getIDToken();
+      if (!idToken) {
+        show('拿不到 LINE 登入資料（LIFF 需要開啟 openid 權限）。請直接開啟約課頁。', [plainButton()]);
+        return;
+      }
+      show('LINE 登入成功，正在打開約課頁…');
+      exchange(idToken);
+    }).catch(function (err) {
+      console.error(err);
+      show('LINE 登入初始化失敗。請從手作森林官方 LINE 重新打開，或直接開啟約課頁。', [retryButton(), plainButton()]);
+    });
+
+    // 把 ID token 交給約課系統，換一張一次性入場券（2 分鐘內有效），再打開約課頁 ?lt=入場券。
+    // 用 text/plain 送，不會觸發 CORS 預檢；Apps Script 會轉址到 googleusercontent，回應允許跨網域讀取。
+    function exchange(idToken) {
+      var timer = null;
+      var timeout = new Promise(function (resolve, reject) {
+        timer = setTimeout(function () { reject(new Error('timeout')); }, FETCH_TIMEOUT_MS);
+      });
+      var req = fetch(GAS_EXEC_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'lineLogin', idToken: idToken }),
+        redirect: 'follow',
+        credentials: 'omit',
+        cache: 'no-store'
+      }).then(function (res) { return res.json(); });
+      Promise.race([req, timeout]).then(function (data) {
+        clearTimeout(timer);
+        if (data && data.ok && data.ticket) {
+          window.location.replace(GAS_EXEC_URL + '?lt=' + encodeURIComponent(data.ticket));
+          return;
+        }
+        show((data && data.message) || 'LINE 登入沒有成功。', [retryButton(), plainButton()]);
+      }).catch(function (err) {
+        clearTimeout(timer);
+        console.warn('fetch handoff failed, fallback to form POST', err);
+        formFallback(idToken);
+      });
+    }
+
+    // 備用：瀏覽器擋了跨網域讀取時，改用一般表單 POST（token 放在內文，不放網址）。
+    function formFallback(idToken) {
+      var form = document.createElement('form');
+      form.method = 'POST';
+      form.action = GAS_EXEC_URL;
+      form.style.display = 'none';
+      var input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'id_token';
+      input.value = idToken;
+      form.appendChild(input);
+      document.body.appendChild(form);
+      form.submit();
+    }
+  })();
+  </script>
+</body>
+</html>
