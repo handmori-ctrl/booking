@@ -16,7 +16,7 @@ GitHub Pages：https://handmori-ctrl.github.io/booking/ （repo **handmori-ctrl/
 6. 萬一瀏覽器擋了 fetch，改用一般表單 POST（token 在內文），Apps Script 回一頁「繼續到約課頁」按鈕。
 
 不是在 LINE 裡打開（電腦、一般瀏覽器）：顯示說明，可以選「用 LINE 登入」或「直接開啟約課頁（填手機姓名）」。
-`?page=admin`：直接轉到老師後台，不走 LINE。`?target=live`：正式版上 v19 後才會生效（GAS_EXEC_URLS.live 目前空白，空白就用示範版）。
+`?page=admin`：直接轉到老師後台，不走 LINE。預設導向正式版（live）；`?env=demo` 切到示範版（舊的 `?target=demo` 也可用）。
 
 ## 設定（index.html 最上面）
 | 常數 | 目前值 |
@@ -24,7 +24,8 @@ GitHub Pages：https://handmori-ctrl.github.io/booking/ （repo **handmori-ctrl/
 | LIFF_ID | 2013121855-CMv9mPNS |
 | ENTRY_URL | https://handmori-ctrl.github.io/booking/ |
 | GAS_EXEC_URLS.demo | 示範版 exec 網址 |
-| GAS_EXEC_URLS.live | 空白（v19 上正式版後再填） |
+| GAS_EXEC_URLS.live | 正式版 exec 網址（AKfycbwiHLX1…ePQ），預設導向 |
+| DEFAULT_TARGET | live |
 
 ## LINE Developers 要確認的設定
 - LIFF app 的 **Endpoint URL** = `https://handmori-ctrl.github.io/booking/`

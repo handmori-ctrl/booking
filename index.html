@@ -40,17 +40,18 @@
     var LIFF_ID = '2013121855-CMv9mPNS';
     // 這個入口頁自己的網址（GitHub Pages）。要和 LINE Developers 裡 LIFF 的 Endpoint URL 一致。
     var ENTRY_URL = 'https://handmori-ctrl.github.io/booking/';
-    // 約課系統（Apps Script 網頁應用程式）的網址。PoC 先只接示範版；正式版上 v19 之後再填 live。
+    // 約課系統（Apps Script 網頁應用程式）的網址。預設導向正式版（live）；加 ?env=demo 可切到示範版（舊的 ?target=demo 也還能用）。
     var GAS_EXEC_URLS = {
       demo: 'https://script.google.com/macros/s/AKfycbz3wplix-IMkMO9kajgexTKQjrKC-yi7CAk3FFzfyGSQqYYuCyDR3tR2MvZ1nxtpYs6/exec',
-      live: '' // 正式版：https://script.google.com/macros/s/AKfycbwiHLX1DeYPOq4eb6k_LiNQekljZHr2QewpeWPuFYBBY809Umsqqz49116-hADkVIVePQ/exec（v19 上線後再填）
+      live: 'https://script.google.com/macros/s/AKfycbwiHLX1DeYPOq4eb6k_LiNQekljZHr2QewpeWPuFYBBY809Umsqqz49116-hADkVIVePQ/exec'
     };
-    var DEFAULT_TARGET = 'demo';
+    var DEFAULT_TARGET = 'live';
     var FETCH_TIMEOUT_MS = 20000;
     // =============================================
 
     var params = readParams();
-    var target = (params.target && GAS_EXEC_URLS[params.target]) ? params.target : DEFAULT_TARGET;
+    var requested = params.env || params.target;
+    var target = (requested && GAS_EXEC_URLS[requested]) ? requested : DEFAULT_TARGET;
     var GAS_EXEC_URL = GAS_EXEC_URLS[target];
 
     // 老師後台不走 LINE：直接轉過去。
@@ -106,7 +107,7 @@
     }
 
     function retryButton() {
-      return { label: '再試一次', onClick: function () { window.location.replace(ENTRY_URL + (target !== DEFAULT_TARGET ? '?target=' + target : '')); } };
+      return { label: '再試一次', onClick: function () { window.location.replace(ENTRY_URL + (target !== DEFAULT_TARGET ? '?env=' + target : '')); } };
     }
 
     if (typeof liff === 'undefined') {
