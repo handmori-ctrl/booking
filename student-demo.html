@@ -2071,7 +2071,7 @@
     return '<section class="panel"><h2>' + heading + '</h2>' + when + inner + '</section>';
   }
 
-  // T-60：方案 A 樓層區塊。樓層標題：樓層徽章＋共用座位說明＋這層的狀態（目前皆需候補／已額滿）。
+  // T-60：方案 A 樓層區塊。樓層標題：樓層徽章＋共用座位說明＋這層的狀態（只在已額滿時顯示）。
   // demo48：這層還能直接預約時不顯示狀態小標籤。
   function floorGroupStatus_(rows) {
     var anyWait = false;
@@ -2099,7 +2099,7 @@
       var status = floorGroupStatus_(mine.map(function (m) { return m.row; }));
       html += '<section class="floor-group ' + theme + '" data-floor-group="' + esc(room.floor) + '" aria-label="' + esc(room.floor) + '">' +
         '<div class="floor-group-head"><span class="floor-group-badge">' + esc(label) + '</span>' + note +
-        (status === '可直接預約' ? '' : '<span class="floor-group-status">' + esc(status) + '</span>') + '</div>';
+        (status !== '已額滿' ? '' : '<span class="floor-group-status">' + esc(status) + '</span>') + '</div>';
       for (var k = 0; k < mine.length; k++) {
         var r = mine[k].row;
         html += renderSlot(mine[k].slot, r.st, true, r.floor, r.mode, r.mixed, r.courses);
