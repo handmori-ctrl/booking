@@ -1,0 +1,3814 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#EDEBE8">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231F1F1F'/%3E%3C/svg%3E">
+  <meta name="format-detection" content="telephone=no">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>手作森林｜線上約課（測試版）</title>
+  <!-- 在 Apps Script 新增 HTML 檔，名稱請取 Styles -->
+<style>
+  :root {
+    --bg: #EDEBE8;
+    --card: #F7F6F4;
+    --ink: #1F1F1F;
+    --muted: #5E5B57;
+    --faint: #8A8680;
+    --line: #E4E1DC;
+    --line-strong: #D5D1CB;
+    --accent: #9A3412;
+    --accent-soft: #F8EFE8;
+    --danger: #7A3410;
+    --white: #FFFFFF;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  body { min-height: 100vh; }
+
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .primary:focus-visible,
+  .danger:focus-visible {
+    outline-color: #E8823A;
+  }
+
+  .num, .remain, .facts dd, .badge, .legend {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wrap {
+    width: min(480px, 100%);
+    margin: 0 auto;
+    padding: 20px 16px calc(36px + env(safe-area-inset-bottom));
+  }
+
+  .hero {
+    background: transparent;
+    color: var(--ink);
+    border-radius: 0;
+    padding: 12px 4px 0;
+    box-shadow: none;
+  }
+  .hero::after { display: none; }
+  .leaf { display: none; }
+
+  .brand-row { position: relative; }
+  .brand-en {
+    margin: 0;
+    color: var(--muted);
+    letter-spacing: 0.18em;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  h1 {
+    margin: 18px 0 0;
+    font-family: inherit;
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.12;
+  }
+
+  .tag {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  .course-list { margin-top: 32px; }
+
+  .course {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 14px;
+    width: 100%;
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 18px 18px 16px 16px;
+    box-shadow: none;
+    min-height: 96px;
+  }
+  .course::before {
+    content: "";
+    width: 2px;
+    border-radius: 2px;
+    background: var(--ink);
+    flex: none;
+  }
+  .course .body { flex: 1; min-width: 0; }
+  .course .kicker {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .course .title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .badge {
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+  .course p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .course .go {
+    display: inline-block;
+    margin-top: 14px;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .text-btn, .ghost, .primary, .danger, .icon-btn {
+    border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  .text-btn {
+    display: block;
+    width: 100%;
+    margin-top: 16px;
+    min-height: 48px;
+    background: transparent;
+    border-color: var(--line-strong);
+    color: var(--ink);
+    padding: 12px 18px;
+    font-weight: 600;
+  }
+  .primary, .danger, .ghost {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 18px;
+    font-weight: 600;
+  }
+  .primary { background: var(--ink); color: var(--card); }
+  .danger { background: var(--card); color: var(--danger); border-color: #E7C8B4; }
+  .ghost { background: var(--card); border-color: var(--line-strong); color: var(--ink); }
+  .primary:disabled, .danger:disabled, .ghost:disabled { opacity: 0.4; }
+
+  .rules, .card, .panel, .confirm, .lookup-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: none;
+  }
+  .rules { margin-top: 28px; padding: 20px 20px 12px; }
+  .rules h2, .panel h2, .confirm h2 {
+    margin: 0 0 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .rules ul { margin: 0; padding: 0 0 8px 1.15em; color: var(--ink); }
+  .rules li { margin: 10px 0; }
+  .rules li, .reason, .hint, .foot, .confirm .lead { text-wrap: pretty; }
+  .foot { margin: 22px 4px 0; color: var(--muted); font-size: 13px; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    background: var(--card);
+    border-color: var(--line);
+    color: var(--ink);
+    font-size: 22px;
+  }
+  .topbar h2 {
+    margin: 0;
+    font-family: inherit;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .topbar p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+
+  .month-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 4px 0 14px;
+  }
+  .month-bar strong {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .week, .grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .week span {
+    text-align: center;
+    color: var(--faint);
+    font-size: 12px;
+    padding-bottom: 6px;
+  }
+  .day {
+    min-height: 64px;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background: transparent;
+    padding: 4px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    box-shadow: none;
+  }
+  .day { position: relative; }
+  .day.special::after {
+    content: "";
+    position: absolute;
+    top: 7px;
+    right: 9px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .legend .sp-key::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .slot em.sp { display: block; margin-top: 2px; font-style: normal; color: var(--accent); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+  .summary .sp { color: var(--accent); font-weight: 600; }
+  .day .num { font-size: 15px; font-weight: 600; line-height: 1.1; }
+  .day .mark { font-size: 10px; line-height: 1.15; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .day .mark em { font-style: normal; display: block; }
+  .day .mark .zero { color: var(--accent); }
+  .day .mark sup.ovf { font-size: 8px; font-weight: 700; color: var(--accent); margin: 0 1px; vertical-align: baseline; position: relative; top: -3px; }
+  .slot em.floortag { display: block; margin-top: 2px; font-style: normal; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .slot em.floortag.ovf { color: var(--accent); }
+  .when.ovf-note { margin: 10px 0 0; color: var(--accent); font-weight: 600; }
+  .day.closed { background: transparent; color: var(--faint); }
+  .day.closed .mark { color: var(--faint); }
+  .day.past { color: #8A8680; }
+  .day.noclass { color: #B3AEA7; }
+  .day.pinbu .mark { color: var(--ink); font-weight: 600; font-size: 11px; }
+  .day.pinbu .mark em { display: inline-block; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); }
+  .day.pinbu.selected .mark em { background: transparent; border-color: #8A8680; color: #E7E4DF; }
+  .day.selected {
+    background: var(--ink);
+    color: var(--card);
+    outline: none;
+  }
+  .day.selected .mark,
+  .day.selected .mark .zero { color: #E7E4DF; }
+  .day.today:not(.selected) .num {
+    color: var(--accent);
+  }
+
+  .legend {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 12px 2px 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .panel { margin-top: 22px; padding: 16px; }
+  .panel h2 {
+    font-size: 20px;
+    color: var(--ink);
+    letter-spacing: -0.03em;
+    font-weight: 700;
+  }
+  .panel .when { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  .reason {
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--bg);
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+
+  .floors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 2px 0 6px; }
+  .floor-opt {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-radius: 20px;
+    padding: 12px 14px;
+    box-shadow: none;
+    min-width: 0;
+  }
+  .floor-opt strong { font-size: 18px; letter-spacing: -0.02em; }
+  .floor-opt small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .floor-opt .mix { font-style: normal; font-size: 12px; color: var(--accent); font-weight: 600; }
+  .floor-opt.on { background: var(--ink); border-color: var(--ink); color: var(--card); }
+  .floor-opt.on small { color: #E7E4DF; }
+  .floor-opt.on .mix { color: #F3C9AE; }
+  .slot {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 14px 14px 14px 12px;
+    margin-top: 10px;
+    min-height: 64px;
+    box-shadow: none;
+  }
+  .slot::before {
+    content: "";
+    width: 2px;
+    align-self: stretch;
+    border-radius: 2px;
+    background: var(--ink);
+    flex: none;
+  }
+  .slot strong { display: block; font-size: 17px; letter-spacing: -0.02em; }
+  .slot small { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .slot .remain {
+    margin-left: auto;
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .slot.disabled { background: var(--card); }
+  .slot.disabled::before { background: #C8C4BE; }
+  .slot.disabled strong,
+  .slot.disabled small { color: var(--muted); }
+  .slot.disabled .remain { color: var(--muted); font-weight: 500; }
+
+  .summary {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 16px 16px 16px 18px;
+    margin-bottom: 8px;
+    box-shadow: none;
+  }
+  .summary strong {
+    font-size: 22px;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  label { display: block; margin: 18px 0 8px; font-weight: 600; font-size: 14px; }
+  .hint { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+  input, textarea {
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    background: var(--white);
+    border-radius: 16px;
+    padding: 14px 14px;
+    font-size: 16px;
+  }
+  textarea { min-height: 96px; resize: vertical; }
+  .form-actions { margin-top: 22px; }
+
+  .confirm { padding: 28px 20px 20px; text-align: center; }
+  .seal {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .confirm h2 {
+    font-size: 28px;
+    font-family: inherit;
+    color: var(--ink);
+    letter-spacing: -0.04em;
+    font-weight: 700;
+  }
+  .confirm .lead { margin: 0 0 18px; color: var(--muted); }
+  .facts { text-align: left; margin: 0 0 18px; }
+  .facts div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .facts dt { color: var(--muted); font-size: 14px; }
+  .facts dd { margin: 0; font-weight: 600; text-align: right; }
+
+  .lookup-card { padding: 16px; margin-top: 14px; }
+  .lookup-card h3 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+  .lookup-card .meta { margin: 6px 0 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lookup-card .note { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+
+  .banner { border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; border: 1px solid var(--line); }
+  .banner.bad { background: var(--accent-soft); color: var(--danger); border-color: #E7C8B4; }
+  .banner.ok { background: var(--card); color: var(--ink); }
+
+  .loading, .empty {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 28px 18px;
+    text-align: center;
+    color: var(--muted);
+    box-shadow: none;
+  }
+
+  .modal-back {
+    position: fixed;
+    inset: 0;
+    background: rgba(31, 31, 31, 0.4);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 20;
+    padding: 16px;
+  }
+  .modal {
+    width: min(480px, 100%);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    padding: 20px 16px 16px;
+    box-shadow: none;
+  }
+  .modal h3 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.03em; }
+  .modal p { margin: 0 0 16px; color: var(--muted); }
+  .modal .row { display: flex; gap: 8px; }
+  .modal .row button { flex: 1; }
+
+  @media (min-width: 720px) {
+    body { padding-top: 28px; }
+    .modal-back { align-items: center; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .course, .slot, .day, .primary, .ghost, .danger, .text-btn, .icon-btn {
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+    .primary:hover { background: #000; }
+    .ghost:hover, .text-btn:hover, .icon-btn:hover { background: #E7E5E1; }
+    .danger:hover { background: #F8EFE8; }
+    .course:hover, .slot:hover { border-color: #C8C4BE; }
+    .day:hover:not(.selected) { background: #E7E5E1; }
+    .primary:active, .ghost:active, .danger:active, .text-btn:active, .course:active, .slot:active {
+      transform: scale(0.98);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+
+  /* v6：姓名提醒、歡迎回來、手機提醒（只用細邊框與文字色，沒有陰影） */
+  .warn { margin: 6px 0 0; color: var(--accent); font-size: 13px; text-wrap: pretty; }
+  .warn[hidden] { display: none; }
+  .welcome { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 14px 0 0; color: var(--ink); font-weight: 600; font-size: 15px; }
+  .welcome:empty { display: none; }
+  .link-btn {
+    appearance: none; border: 0; background: transparent; padding: 2px 0; margin: 0;
+    color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
+    cursor: pointer; min-height: 28px;
+  }
+  .link-btn:hover { color: var(--ink); }
+  .link-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+  /* v9：候補 */
+  .slot.wait { background: var(--card); }
+  .slot.wait::before { background: var(--accent); }
+  .slot.wait .remain { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; line-height: 1.25; }
+  .slot.wait .full-tag { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .slot.wait .wait-go { color: var(--accent); font-weight: 600; font-size: 15px; }
+  .wait-note { border: 1px solid #E7C8B4; background: var(--accent-soft); border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+  .wait-note strong { display: block; color: var(--danger); font-size: 15px; margin-bottom: 2px; }
+  .wait-note span { color: var(--ink); }
+  .seal.wait { border-color: var(--accent); color: var(--accent); }
+  .list-title { margin: 22px 0 0; font-size: 15px; color: var(--muted); font-weight: 600; letter-spacing: -0.01em; }
+  .list-title small { display: block; font-weight: 400; font-size: 13px; color: var(--faint); }
+  .lookup-card.waiting { background: var(--card); }
+  .wait-chip { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid #E7C8B4; border-radius: 999px; color: var(--accent); font-size: 13px; font-weight: 600; vertical-align: 2px; }
+  .lookup-card.waiting .hint { margin: 0 0 12px; }
+  .danger-line { color: var(--danger); border-color: #E7C8B4; }
+  .lock-note { margin-top: 14px; }
+  .lookup-card.stopped { border-color: #E7C8B4; background: #FBF4EE; }
+  .stop-chip { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid #E7C8B4; border-radius: 999px; color: var(--accent); font-size: 13px; font-weight: 600; vertical-align: 2px; }
+  .stop-text { margin: 8px 0 0; font-size: 15px; line-height: 1.6; }
+</style>
+<style>
+  /* v26：第二版配色（Pinterest 暖色系）。暖米白底、白卡片、炭灰文字；功能色只用薄荷綠、奶油黃、安靜紅。 */
+  :root {
+    --bg: #F7F6F2;
+    --card: #FFFFFF;
+    --ink: #2F3338;
+    --muted: #6E737A;
+    --faint: #9A9DA3;
+    --line: #E6E3DC;
+    --line-strong: #D6D2C9;
+    --sand: #F2F0EB;
+    --wknd: #F4F6F8;
+    --sage: #4D9A89;
+    --sage-hover: #3F8576;
+    --mint-bg: #E8F5EF;
+    --mint-bd: #C9E7DA;
+    --mint-tx: #27695B;
+    --butter: #F4DF7D;
+    --butter-bd: #E2C95B;
+    --butter-tx: #4A3B12;
+    --cream-bg: #FDF6D8;
+    --cream-bd: #EFE0A0;
+    --amber-tx: #7A5B12;
+    --red: #C84B4B;
+    --red-soft: #FDF2F2;
+    --red-bd: #EBCFCF;
+    --accent: #4D9A89;
+    --accent-soft: #E8F5EF;
+    --danger: #C84B4B;
+  }
+  html, body { background: var(--bg); color: var(--ink); }
+  :focus-visible { outline-color: var(--ink); }
+  .primary:focus-visible, .danger:focus-visible { outline-color: var(--sage); }
+
+  /* 卡片：純白、柔和邊框、很輕的陰影 */
+  .course, .rules, .card, .panel, .confirm, .lookup-card, .loading, .empty, .modal {
+    background: var(--card);
+    border-color: var(--line);
+    box-shadow: 0 1px 2px rgba(47, 51, 56, 0.04);
+  }
+  .course::before { background: var(--line-strong); }
+  .badge { background: var(--sand); border-color: var(--line); color: var(--muted); }
+
+  /* 主要動作＝薄荷綠 */
+  .primary { background: var(--sage); border-color: var(--sage); color: #FFFFFF; }
+  .primary:disabled { opacity: 0.45; }
+  /* 取消／破壞性＝安靜紅 */
+  .danger { background: #FFFFFF; color: var(--red); border-color: var(--red-bd); }
+  .danger-line { color: var(--red); border-color: var(--red-bd); }
+  .ghost, .text-btn { background: #FFFFFF; border-color: var(--line-strong); color: var(--ink); }
+  .icon-btn { background: #FFFFFF; border-color: var(--line-strong); }
+
+  /* 月曆：平日白格、六日極淺灰藍、選取炭灰、今天奶油黃底線 */
+  .week span:first-child, .week span:last-child { color: var(--ink); }
+  .day:not(.past):not(.closed):not(.noclass) { background: #FFFFFF; border-color: var(--line); }
+  .grid > .day:nth-child(7n+1):not(.past):not(.closed):not(.noclass),
+  .grid > .day:nth-child(7n):not(.past):not(.closed):not(.noclass) { background: var(--wknd); }
+  .day.past, .day.noclass { background: transparent; border-color: transparent; color: #B3B0A9; }
+  .day.closed { background: transparent; color: var(--faint); }
+  .day.closed .mark { color: var(--faint); }
+  .day .mark .zero { color: var(--amber-tx); font-weight: 700; }
+  .day.selected, .grid > .day.selected:not(.past):not(.closed):not(.noclass) { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+  .day.selected .mark, .day.selected .mark .zero { color: #E6E3DC; }
+  .day.pinbu .mark em { background: #FFFFFF; border-color: var(--line-strong); }
+  .day.pinbu.selected .mark em { background: transparent; border-color: #6E737A; color: #E6E3DC; }
+  .day.today .num { color: inherit; padding: 0 3px 1px; box-shadow: inset 0 -4px 0 var(--butter); }
+  .day.special::after, .legend .sp-key::before { background: var(--amber-tx); }
+  .slot em.sp, .summary .sp { color: var(--amber-tx); }
+
+  /* 樓層與時段 */
+  .floor-opt { background: #FFFFFF; }
+  .floor-opt .mix { color: var(--amber-tx); }
+  .floor-opt.on { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+  .floor-opt.on small { color: #E6E3DC; }
+  .floor-opt.on .mix { color: var(--butter); }
+  .slot { background: #FFFFFF; border-color: var(--line); }
+  .slot::before { background: var(--sage); }
+  .slot .remain {
+    color: var(--mint-tx); background: var(--mint-bg); border: 1px solid var(--mint-bd);
+    padding: 3px 12px; border-radius: 999px; font-weight: 700; font-size: 14px;
+  }
+  .slot.disabled { background: transparent; border-style: dashed; }
+  .slot.disabled::before { background: var(--line-strong); }
+  .slot.disabled .remain { color: var(--muted); background: var(--sand); border-color: var(--line); font-weight: 500; }
+  .slot em.floortag.ovf { color: var(--red); }
+  .when.ovf-note { color: var(--red); }
+  .day .mark sup.ovf { color: var(--red); }
+
+  /* 候補＝奶油黃 */
+  .slot.wait { background: #FFFFFF; }
+  .slot.wait::before { background: var(--butter-bd); }
+  .slot.wait .remain {
+    color: var(--butter-tx); background: var(--butter); border: 1px solid var(--butter-bd);
+    padding: 3px 12px; border-radius: 999px;
+  }
+  .slot.wait .wait-go { color: var(--butter-tx); }
+  .wait-note { border-color: var(--cream-bd); background: #FFFDF4; }
+  .wait-note strong { color: var(--amber-tx); }
+  .seal { border-color: var(--sage); color: var(--sage); }
+  .seal.wait { border-color: var(--butter-bd); color: var(--amber-tx); background: var(--cream-bg); }
+  .lookup-card.waiting { background: #FFFDF4; border-style: dashed; border-color: #E3D6A0; }
+  .wait-chip { border-color: var(--cream-bd); background: var(--cream-bg); color: var(--amber-tx); }
+  .promoted-chip { border-color: var(--mint-bd) !important; background: var(--mint-bg) !important; color: var(--mint-tx) !important; }
+
+  /* 提醒／警告＝安靜紅 */
+  .warn { color: var(--red); }
+  .banner.bad { background: var(--red-soft); color: var(--red); border-color: var(--red-bd); }
+  .banner.ok { background: var(--mint-bg); color: var(--mint-tx); border-color: var(--mint-bd); }
+  .lookup-card.stopped { border-color: var(--red-bd); background: var(--red-soft); }
+  .stop-chip { border-color: var(--red-bd); background: #FFFFFF; color: var(--red); }
+
+  input, textarea { border-color: var(--line-strong); background: #FFFFFF; }
+  input:focus, textarea:focus { border-color: var(--sage); }
+  .reason { background: var(--bg); }
+  .modal-back { background: rgba(47, 51, 56, 0.4); }
+  .modal { box-shadow: 0 18px 44px -18px rgba(47, 51, 56, 0.16), 0 2px 6px rgba(47, 51, 56, 0.04); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .primary:hover { background: var(--sage-hover); border-color: var(--sage-hover); }
+    .ghost:hover, .text-btn:hover, .icon-btn:hover { background: var(--sand); }
+    .danger:hover { background: var(--red-soft); }
+    .course:hover, .slot:hover { border-color: var(--line-strong); }
+    .day:hover:not(.selected) { background: var(--sand); }
+  }
+
+  /* v24 原地變更課程／時段面板（樣式由 Script 注入，這裡只換色） */
+  .modify-panel { border-color: var(--line) !important; background: var(--bg) !important; }
+  .modify-choice { border-color: var(--line-strong) !important; color: var(--ink) !important; border-radius: 999px !important; }
+  .modify-choice.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #FFFFFF !important; }
+  .modify-note { color: var(--muted) !important; }
+  .modify-error { color: var(--red) !important; }
+  .modify-save { background: var(--sage) !important; border-color: var(--sage) !important; color: #FFFFFF !important; }
+</style>
+<style>
+  /* T-54 同學端介面優化 */
+  .mine-card { display: block; margin: 14px 0 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--card, #fff); }
+  .mine-card.mine-guest { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .mine-card.mine-guest p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .mine-card.mine-guest .ghost { flex: none; width: auto; padding: 8px 14px; }
+  .mine-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .mine-next { display: flex; flex-direction: column; gap: 2px; margin: 8px 0 4px; }
+  .mine-next strong { font-size: 18px; }
+  .mine-label { font-size: 13px; color: var(--muted); }
+  .course .floor-note { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+  .badge.quota { font-size: 12px; white-space: nowrap; }
+  .badge.quota.full { color: var(--amber-tx, #8a5a00); border-color: currentColor; font-weight: 700; }
+  .day .mark em.st { font-size: 11px; font-weight: 600; }
+  .day .mark em.st-open { color: var(--sage, #3F5E50); }
+  .day .mark em.st-few { color: var(--amber-tx, #8a5a00); }
+  .day .mark em.st-wait { color: var(--muted); }
+  .day .mark em.st-full { color: var(--muted); }
+  .day.selected .mark em.st { color: inherit; }
+  .deadline { margin: 8px 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .deadline.compact { margin: 4px 0 8px; font-size: 13px; }
+  .rule-note { margin: 8px 0; }
+  .wait-note .fullday-left { display: block; margin: 4px 0; font-weight: 600; }
+  .cancel-facts { margin: 8px 0 12px; text-align: left; }
+  .same-day-note { text-align: left; }
+  .alt-modal .row { flex-wrap: wrap; }
+  .alt-modal .row button { flex: 1 1 140px; }
+  /* T-59：同學首次使用導覽 */
+  .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tour-replay {
+    margin-left: auto;
+    flex: none;
+    min-height: 34px;
+    padding: 4px 12px;
+    border: 1px solid var(--line-strong, #D6D2C9);
+    border-radius: 999px;
+    background: var(--card, #F7F6F4);
+    color: var(--muted, #6E737A);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .topbar .tour-replay { align-self: center; }
+  body.hm-tour-open { overflow: hidden; }
+  .hm-tour { position: fixed; inset: 0; z-index: 60; }
+  .hm-tour-block { position: absolute; inset: 0; background: transparent; }
+  .hm-tour.hm-tour-dim .hm-tour-block { background: rgba(31, 31, 31, 0.58); }
+  .hm-tour-ring {
+    position: fixed;
+    display: none;
+    border-radius: 16px;
+    border: 3px solid var(--sage, #4D9A89);
+    box-shadow: 0 0 0 9999px rgba(31, 31, 31, 0.58), 0 0 0 6px rgba(77, 154, 137, 0.28);
+    pointer-events: none;
+    transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease;
+  }
+  .hm-tour-card {
+    position: fixed;
+    box-sizing: border-box;
+    background: #FFFFFF;
+    color: var(--ink, #1F1F1F);
+    border-radius: 18px;
+    padding: 14px 16px 14px;
+    box-shadow: 0 12px 32px rgba(31, 31, 31, 0.28);
+    outline: none;
+  }
+  .hm-tour-card.hm-tour-sheet { border-radius: 20px; }
+  .hm-tour-card.hm-tour-welcome { text-align: center; padding: 22px 20px 18px; border-radius: 22px; }
+  .hm-tour-welcome .hm-tour-title { margin: 14px 0 8px; font-size: 21px; line-height: 1.4; color: var(--mint-tx, #27695B); }
+  .hm-tour-welcome .hm-tour-text { color: var(--muted, #6E737A); }
+  .hm-tour-welcome .hm-tour-actions { justify-content: center; }
+  .hm-tour-welcome .hm-tour-next { margin-left: 0; min-width: 140px; }
+  .hm-tour-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hm-tour-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--mint-bg, #E8F5EF);
+    color: var(--mint-tx, #27695B);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .hm-tour-skip {
+    border: 0;
+    background: transparent;
+    color: var(--muted, #6E737A);
+    font-size: 14px;
+    padding: 6px 4px;
+    min-height: 36px;
+    text-decoration: underline;
+  }
+  .hm-tour-title { margin: 10px 0 4px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .hm-tour-text { margin: 0; font-size: 15px; line-height: 1.6; }
+  .hm-tour-note { margin: 6px 0 0; font-size: 13px; color: var(--muted, #6E737A); }
+  .hm-tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+  .hm-tour-prev {
+    min-height: 42px;
+    padding: 8px 14px;
+    border: 1px solid var(--line-strong, #D6D2C9);
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: var(--ink, #1F1F1F);
+    font-size: 15px;
+  }
+  .hm-tour-next {
+    min-height: 42px;
+    padding: 8px 20px;
+    margin-left: auto;
+    border: 1px solid var(--sage, #4D9A89);
+    border-radius: 12px;
+    background: var(--sage, #4D9A89);
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  /* T-60：方案 A 兩層都開的日子，1樓、2樓 各自成一個色塊區塊 */
+  .floor-group { border-radius: 18px; padding: 12px 10px 10px; margin-top: 12px; }
+  .floor-group.f1 { background: #fdf6ed; border: 1.5px solid #ebd4b7; }
+  .floor-group.f2 { background: #eff7f3; border: 1.5px solid #c4dfd3; }
+  .floor-group.fx { background: #f6f4ef; border: 1.5px solid #e0dcd4; }
+  .floor-group-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 2px 2px; }
+  .floor-group-badge { display: inline-block; font-size: 16px; font-weight: 800; padding: 4px 14px; border-radius: 999px; letter-spacing: 0.04em; color: #FFFFFF; background: #6E737A; }
+  .floor-group.f1 .floor-group-badge { background: #d9822b; }
+  .floor-group.f2 .floor-group-badge { background: #3f886f; }
+  .floor-group-note { font-size: 12.5px; font-weight: 600; color: #4f6f64; }
+  .floor-group.f1 .floor-group-note { color: #8a5320; }
+  .floor-group-status { margin-left: auto; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #ece9e3; color: #5d6168; }
+  .floor-group.f1 .floor-group-status { background: #f6e3c8; color: #8a5320; }
+  .floor-group.f2 .floor-group-status { background: #d6ecdf; color: #27695b; }
+  .floor-group .slot { background: #FFFFFF; margin-top: 8px; border-radius: 14px; }
+  .floor-group .slot.disabled { background: #FFFFFF; }
+  .floor-group.f1 .slot::before { background: #d9a15f; width: 4px; }
+  .floor-group.f2 .slot::before { background: #6fb096; width: 4px; }
+  .floor-group .slot.disabled::before { background: var(--line-strong); }
+
+  /* demo45：導覽等待月曆載入 */
+  .hm-tour-spin { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border: 2px solid #cfe3da; border-top-color: #3f886f; border-radius: 50%; animation: hm-tour-spin 0.8s linear infinite; }
+  @keyframes hm-tour-spin { to { transform: rotate(360deg); } }
+  .hm-tour-prev:disabled, .hm-tour-next:disabled { opacity: 0.45; cursor: default; }
+  .hm-tour-card.hm-tour-loading .hm-tour-text { text-align: center; }
+</style>
+</head>
+<body>
+  <div id="app" class="wrap">
+    <p class="loading">正在準備約課頁面…</p>
+  </div>
+  <noscript>
+    <p class="loading">請開啟瀏覽器的 JavaScript，才能使用線上約課。</p>
+  </noscript>
+  <script>
+/* T-61：獨立版用的 google.script.run / google.script.url 替代品。不帶 Google Cookie，且立即將網址中的一次性 ?lt= 入場券移除。 */
+(function () {
+  var GAS_EXEC_URL = "https://script.google.com/macros/s/AKfycbz3wplix-IMkMO9kajgexTKQjrKC-yi7CAk3FFzfyGSQqYYuCyDR3tR2MvZ1nxtpYs6/exec";
+  var ACTIONS = [
+    'cancelBooking',
+    'cancelWaitlist',
+    'getAppInfo',
+    'getAvailability',
+    'getModifyOptions',
+    'lineBind',
+    'lineLogout',
+    'lineRedeem',
+    'lineRequestReview',
+    'lineStatus',
+    'lookupBookings',
+    'modifyBooking',
+    'submitBooking',
+    'submitWaitlist'
+  ];
+  var capturedLt = '';
+  (function captureAndStripTicket() {
+    try {
+      var search = (window.location && window.location.search) || '';
+      if (!search) return;
+      var raw = search.replace(/^\?/, '');
+      var pairs = raw ? raw.split('&') : [];
+      var kept = [];
+      for (var i = 0; i < pairs.length; i++) {
+        var pair = pairs[i];
+        if (!pair) continue;
+        var eq = pair.indexOf('=');
+        var k = decodeURIComponent(eq < 0 ? pair : pair.slice(0, eq));
+        var v = eq < 0 ? '' : decodeURIComponent(pair.slice(eq + 1).replace(/\+/g, ' '));
+        if (k === 'lt') {
+          if (!capturedLt && v) capturedLt = v;
+        } else {
+          kept.push(pair);
+        }
+      }
+      if (capturedLt && window.history && typeof window.history.replaceState === 'function') {
+        var cleanPath = (window.location.pathname || '/') + (kept.length ? '?' + kept.join('&') : '') + (window.location.hash || '');
+        window.history.replaceState(null, '', cleanPath);
+      }
+    } catch (err) {}
+  })();
+  function fail(handler, message) {
+    if (typeof handler === 'function') handler(new Error(message || '連線失敗，請稍後再試。'));
+  }
+  function makeRunner(successHandler, failureHandler) {
+    var runner = {
+      withSuccessHandler: function (fn) { return makeRunner(fn, failureHandler); },
+      withFailureHandler: function (fn) { return makeRunner(successHandler, fn); }
+    };
+    function bind(actionName) {
+      runner[actionName] = function () {
+        var args = Array.prototype.slice.call(arguments);
+        var onOk = successHandler;
+        var onFail = failureHandler;
+        var request;
+        try {
+          request = fetch(GAS_EXEC_URL, {
+            method: 'POST',
+            credentials: 'omit',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ studentApi: true, action: actionName, args: args })
+          });
+        } catch (err) {
+          setTimeout(function () { fail(onFail, err && err.message); }, 0);
+          return;
+        }
+        request.then(function (res) {
+          if (!res || !res.ok) throw new Error('連線失敗（' + (res ? res.status : '?') + '），請稍後再試。');
+          return res.text();
+        }).then(function (text) {
+          var data = null;
+          try { data = JSON.parse(text); } catch (err) { data = null; }
+          if (!data || typeof data !== 'object') throw new Error('系統回應格式不正確，請稍後再試。');
+          if (data.ok) {
+            if (typeof onOk === 'function') onOk(data.result);
+          } else {
+            fail(onFail, data.error || '操作失敗，請稍後再試。');
+          }
+        })['catch'](function (err) {
+          fail(onFail, (err && err.message) || '連不上系統，請檢查網路後再試。');
+        });
+      };
+    }
+    for (var i = 0; i < ACTIONS.length; i++) bind(ACTIONS[i]);
+    return runner;
+  }
+  window.google = window.google || {};
+  window.google.script = window.google.script || {};
+  window.google.script.run = makeRunner(null, null);
+  window.google.script.url = {
+    getLocation: function (callback) {
+      if (typeof callback !== 'function') return;
+      var param = {};
+      var params = {};
+      if (capturedLt) {
+        param.lt = capturedLt;
+        params.lt = [capturedLt];
+      }
+      var hash = (window.location && window.location.hash) ? window.location.hash.replace(/^#/, '') : '';
+      setTimeout(function () {
+        callback({ parameter: param, parameters: params, hash: hash });
+      }, 0);
+    }
+  };
+})();
+</script>
+<!-- 在 Apps Script 新增 HTML 檔，名稱請取 Script -->
+<script>
+(function () {
+  var STORE_KEY = 'handmori-student';
+  var TICKET_KEY = 'handmori-student-ticket';
+  // v19：LINE 工作階段（伺服器端 6 小時）。只在 LINE_LOGIN_MODE 不是 off 時使用。
+  var LINE_KEY = 'handmori-line-session';
+  var saved = loadSaved();
+  var state = {
+    view: 'home',
+    info: null,
+    avail: null,
+    course: '',
+    month: '',
+    selectedDate: '',
+    selectedFloor: '',
+    selectedSlot: '',
+    // v9：'book'＝一般預約；'wait'＝額滿時段加入候補。
+    mode: 'book',
+    confirmKind: 'book',
+    draft: { name: saved.name, contact: saved.contact, note: '' },
+    fromDevice: !!(saved.name || saved.contact),
+    nameTouched: false,
+    lookupContact: saved.contact,
+    // v18：查詢／取消要手機＋姓名。姓名欄預設帶這台裝置記住的姓名（可以改）。
+    lookupName: saved.name,
+    confirmDup: '',
+    lookupResult: null,
+    confirmation: null,
+    pendingCancel: null,
+    loading: true,
+    busy: false,
+    // v30：送出中／排隊重試中的提示文字（空字串＝沒有在送出）。
+    sendStatus: '',
+    error: '',
+    notice: '',
+    // v19：LINE 登入狀態。bound＝{ name, contact }（已綁定才有）。
+    line: { session: '', active: false, checking: false, lineName: '', bound: null, pending: false, canRequest: false, bindContact: '', bindName: '' },
+    // T-54：首頁「我的預約」摘要（已綁定 LINE 或這台裝置有通行證時自動讀取）。
+    mine: null,
+    mineLoading: false,
+    mineTried: false,
+    // T-54：點候補時，另一樓層同時段還有空位 → 先問要不要改約。
+    altPrompt: null
+  };
+
+  document.addEventListener('DOMContentLoaded', boot);
+
+  // ---------------------------------------------------------------------------
+  // 姓名與手機的小工具（規則和伺服器的 normalizeMobile_ 一致，伺服器還會再檢查一次）
+  // ---------------------------------------------------------------------------
+
+  // 整理手機：全形轉半形、去掉空白橫線括號、+886 改 0、9 開頭的 9 碼補 0。
+  // 回傳整理後的字串，不管合不合格。
+  function cleanPhone(value) {
+    var text = String(value == null ? '' : value);
+    text = text.replace(/[\uFF10-\uFF19]/g, function (ch) {
+      return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0);
+    });
+    text = text.replace(/[\uFF0B]/g, '+');
+    text = text.replace(/[\s\u3000\-‐‑–—−－().．·]/g, '');
+    if (/^\+?886/.test(text)) {
+      var rest = text.replace(/^\+?886/, '');
+      return /^9\d{8}$/.test(rest) ? '0' + rest : text;
+    }
+    if (/^9\d{8}$/.test(text)) text = '0' + text;
+    return text;
+  }
+
+  // 台灣手機 09xxxxxxxx 才回傳，否則回傳空字串。
+  function normalizePhone(value) {
+    var text = cleanPhone(value);
+    return /^09\d{8}$/.test(text) ? text : '';
+  }
+
+  function isMobile(value) {
+    return normalizePhone(value) !== '';
+  }
+
+  // 只提醒，不擋住送出。
+  function nameWarning(name) {
+    var text = String(name == null ? '' : name).replace(/^\s+|\s+$/g, '');
+    if (!text) return '';
+    var length = Array.from(text).length;
+    if (length < 2) return '請填中文全名，這裡只有 ' + length + ' 個字。';
+    if (!/[\u3400-\u9fff\uf900-\ufaff]/.test(text)) return '請填中文全名，看起來沒有中文字。';
+    return '';
+  }
+
+  var PHONE_WARNING = '手機號碼看起來不太對，請填 09 開頭的 10 碼，例如 0912345678。';
+
+  function contactWarning(value) {
+    var text = String(value == null ? '' : value).replace(/^\s+|\s+$/g, '');
+    if (!text) return '';
+    return isMobile(text) ? '' : PHONE_WARNING;
+  }
+
+  function loadSaved() {
+    var out = { name: '', contact: '' };
+    try {
+      var raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORE_KEY) : null;
+      if (!raw) return out;
+      var data = JSON.parse(raw);
+      if (data && typeof data.name === 'string') out.name = data.name;
+      if (data && typeof data.contact === 'string') out.contact = data.contact;
+    } catch (err) {}
+    return out;
+  }
+
+  function saveStudent(name, contact) {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ name: String(name || ''), contact: String(contact || '') }));
+    } catch (err) {}
+  }
+
+  function clearSaved() {
+    try { localStorage.removeItem(STORE_KEY); } catch (err) {}
+    try { localStorage.removeItem(TICKET_KEY); } catch (err) {}
+    try { localStorage.removeItem(LINE_KEY); } catch (err) {}
+  }
+
+  function loadLineSession() {
+    try { return (typeof localStorage !== 'undefined' && localStorage.getItem(LINE_KEY)) || ''; } catch (err) { return ''; }
+  }
+
+  function saveLineSession(token) {
+    try {
+      if (token) localStorage.setItem(LINE_KEY, String(token));
+      else localStorage.removeItem(LINE_KEY);
+    } catch (err) {}
+  }
+
+  // v18：核對成功後，伺服器發一張「通行證」給這台裝置，之後查詢／取消帶著它，就不會被別人亂試的限流連累。
+  // 通行證綁手機＋姓名，不能代替手機＋姓名。
+  function loadTicket() {
+    try { return (typeof localStorage !== 'undefined' && localStorage.getItem(TICKET_KEY)) || ''; } catch (err) { return ''; }
+  }
+
+  function saveTicket(ticket) {
+    try {
+      if (ticket) localStorage.setItem(TICKET_KEY, String(ticket));
+    } catch (err) {}
+  }
+
+  window.__handmoriStudentUtil = {
+    cleanPhone: cleanPhone,
+    normalizePhone: normalizePhone,
+    isMobile: isMobile,
+    nameWarning: nameWarning,
+    contactWarning: contactWarning,
+    loadSaved: loadSaved,
+    saveStudent: saveStudent,
+    clearSaved: clearSaved,
+    loadTicket: loadTicket,
+    saveTicket: saveTicket,
+    // T-54
+    addDaysIso: addDaysIso_,
+    deadlines: deadlines_,
+    deadlineText: deadlineText_,
+    dayCellStatus: dayCellStatus_,
+    orderedFloors: orderedFloors_,
+    bookableOffers: bookableOffers_,
+    alternateFloorOpen: alternateFloorOpen_,
+    fullDayHalvesLeft: fullDayHalvesLeft_,
+    buildIcs: buildIcs_,
+    slotTimes: slotTimes_,
+    courseQuotaCount: courseQuotaCount_,
+    // T-59
+    tourSteps: TOUR_STEPS,
+    tourKey: TOUR_KEY,
+    state: state
+  };
+
+  function boot() {
+    var app = document.getElementById('app');
+    app.addEventListener('click', onClick);
+    app.addEventListener('submit', onSubmit);
+    app.addEventListener('input', onInput);
+    app.addEventListener('change', onChange);
+    window.addEventListener('popstate', onPop);
+    history.replaceState(snapshot(), '');
+    if (!window.HANDMORI_PREVIEW && (typeof google === 'undefined' || !google.script || !google.script.run)) {
+      state.loading = false;
+      state.error = '請從教室提供的約課網址開啟這個頁面。';
+      render();
+      return;
+    }
+    loadInfo();
+  }
+
+  function loadInfo() {
+    state.loading = true;
+    state.error = '';
+    render();
+    callApi('getAppInfo').then(function (info) {
+      state.loading = false;
+      if (!info || !info.ok) {
+        state.error = (info && info.message) || '讀取教室資料失敗，請稍後再試。';
+        render();
+        return;
+      }
+      state.info = info;
+      render();
+      if (lineOn()) initLine();
+      else loadMine();
+    }).catch(function () {
+      state.loading = false;
+      state.error = '連不上約課系統，請稍後再試，或改用 LINE 聯絡教室。';
+      render();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // v19：LINE 登入
+  // ---------------------------------------------------------------------------
+
+  function lineOn() {
+    return !!(state.info && state.info.lineMode && state.info.lineMode !== 'off');
+  }
+
+  function lineRequired() {
+    return !!(state.info && state.info.lineMode === 'required');
+  }
+
+  function lineBound() {
+    return !!(lineOn() && state.line.active && state.line.bound);
+  }
+
+  // 入口頁帶來的一次性入場券（網址 ?lt=...）。頁面在 Apps Script 的 iframe 裡，要用 google.script.url 讀外層網址。
+  function readLaunchTicket(callback) {
+    var done = false;
+    function finish(value) { if (done) return; done = true; callback(value || ''); }
+    try {
+      if (window.HANDMORI_PREVIEW || typeof google === 'undefined' || !google.script || !google.script.url) {
+        var search = (window.location && window.location.search) || '';
+        var m = /[?&]lt=([^&#]+)/.exec(search);
+        finish(m ? decodeURIComponent(m[1]) : '');
+        return;
+      }
+      google.script.url.getLocation(function (loc) {
+        finish(loc && loc.parameter && loc.parameter.lt ? String(loc.parameter.lt) : '');
+      });
+      setTimeout(function () { finish(''); }, 3000);
+    } catch (err) {
+      finish('');
+    }
+  }
+
+  function initLine() {
+    state.line.checking = true;
+    render(true);
+    readLaunchTicket(function (lt) {
+      var stored = loadLineSession();
+      if (lt) {
+        callApi('lineRedeem', { ticket: lt }).then(function (res) {
+          if (res && res.ok) {
+            saveLineSession(res.session);
+            applyLine({ active: true, session: res.session, lineName: res.lineName, bound: res.bound, pending: res.pending });
+            return;
+          }
+          // 入場券用過或過期（例如重新整理）：改用這台裝置記住的工作階段。
+          if (stored) refreshLine(stored);
+          else applyLine({ active: false });
+        }).catch(function () { applyLine({ active: false }); });
+        return;
+      }
+      if (stored) refreshLine(stored);
+      else applyLine({ active: false });
+    });
+  }
+
+  function refreshLine(token) {
+    callApi('lineStatus', { lineSession: token }).then(function (res) {
+      if (res && res.ok && res.active) {
+        applyLine({ active: true, session: token, lineName: res.lineName, bound: res.bound, pending: res.pending });
+      } else {
+        saveLineSession('');
+        applyLine({ active: false });
+      }
+    }).catch(function () { applyLine({ active: false }); });
+  }
+
+  function applyLine(next) {
+    var line = state.line;
+    line.checking = false;
+    line.active = !!next.active;
+    line.session = next.active ? (next.session || line.session) : '';
+    line.lineName = next.lineName || '';
+    line.bound = next.active && next.bound ? next.bound : null;
+    line.pending = !!(next.active && next.pending);
+    if (line.bound) useBound();
+    render(true);
+    loadMine();
+  }
+
+  // 已綁定：表單與查詢都用綁定的手機姓名（伺服器也只認綁定的）。
+  function useBound() {
+    var b = state.line.bound;
+    state.draft.name = b.name;
+    state.draft.contact = b.contact;
+    state.lookupName = b.name;
+    state.lookupContact = b.contact;
+    state.fromDevice = true;
+    saveStudent(b.name, b.contact);
+  }
+
+  function lineSessionArg() {
+    return lineOn() && state.line.active ? state.line.session : '';
+  }
+
+  // 伺服器說工作階段過期了：清掉，回到一般填手機姓名的方式。
+  function handleLineResult(result) {
+    if (!result) return;
+    if (result.lineExpired || result.code === 'lineexpired') {
+      saveLineSession('');
+      state.line.active = false;
+      state.line.bound = null;
+      state.line.session = '';
+    }
+  }
+
+  function lineLogoutNow() {
+    state.mine = null;
+    state.mineTried = false;
+    var token = state.line.session;
+    saveLineSession('');
+    state.line.active = false;
+    state.line.bound = null;
+    state.line.session = '';
+    state.line.pending = false;
+    if (token) callApi('lineLogout', { lineSession: token }).catch(function () {});
+  }
+
+  function openBind() {
+    state.line.canRequest = false;
+    state.line.bindContact = state.line.bindContact || state.lookupContact || state.draft.contact || '';
+    state.line.bindName = state.line.bindName || state.lookupName || state.draft.name || '';
+    go('linebind');
+  }
+
+  function submitBind() {
+    if (state.busy) return;
+    var contact = normalizePhone(state.line.bindContact);
+    var name = String(state.line.bindName || '').replace(/^\s+|\s+$/g, '');
+    if (!contact || !name) { state.error = '請填寫手機號碼（09 開頭 10 碼）和同學姓名。'; render(); return; }
+    state.line.bindContact = contact;
+    state.busy = true;
+    state.error = '';
+    state.notice = '';
+    state.line.canRequest = false;
+    render();
+    callApi('lineBind', { lineSession: state.line.session, contact: contact, name: name }).then(function (res) {
+      state.busy = false;
+      handleLineResult(res);
+      if (!res || !res.ok) {
+        state.error = (res && res.message) || '綁定沒有成功，請稍後再試。';
+        state.line.canRequest = !!(res && res.canRequest);
+        render();
+        return;
+      }
+      state.line.bound = res.bound;
+      state.line.pending = false;
+      useBound();
+      state.view = 'home';
+      state.notice = res.message || '綁定完成。';
+      history.replaceState(snapshot(), '');
+      render();
+    }).catch(function () {
+      state.busy = false;
+      state.error = '連不上約課系統，請稍後再試。';
+      render();
+    });
+  }
+
+  function requestReview() {
+    if (state.busy) return;
+    var contact = normalizePhone(state.line.bindContact);
+    var name = String(state.line.bindName || '').replace(/^\s+|\s+$/g, '');
+    if (!contact || !name) return;
+    state.busy = true;
+    render();
+    callApi('lineRequestReview', { lineSession: state.line.session, contact: contact, name: name }).then(function (res) {
+      state.busy = false;
+      handleLineResult(res);
+      if (!res || !res.ok) {
+        state.error = (res && res.message) || '送出沒有成功，請稍後再試。';
+        render();
+        return;
+      }
+      state.line.pending = true;
+      state.line.canRequest = false;
+      state.error = '';
+      state.notice = res.message || '已送給老師確認。';
+      render();
+    }).catch(function () {
+      state.busy = false;
+      state.error = '連不上約課系統，請稍後再試。';
+      render();
+    });
+  }
+
+  function maskPhone(phone) {
+    var p = String(phone || '');
+    return p.length === 10 ? p.slice(0, 4) + '***' + p.slice(7) : p;
+  }
+
+  // 首頁／查詢頁上方的 LINE 狀態列。
+  function renderLineBar() {
+    if (!lineOn()) return '';
+    var line = state.line;
+    if (line.checking) return '<div class="welcome line-bar"><span>正在確認 LINE 登入…</span></div>';
+    if (line.active && line.bound) {
+      return '<div class="welcome line-bar"><span>已用 LINE 登入：' + esc(line.bound.name) + '（' + esc(maskPhone(line.bound.contact)) + '）</span>' +
+        '<button class="link-btn" type="button" data-action="line-logout">登出</button></div>';
+    }
+    if (line.active) {
+      return '<div class="welcome line-bar"><span>' + (line.pending ? '綁定資料已送給老師確認，確認前請照常填手機和姓名。' : 'LINE 已登入' + (line.lineName ? '（' + esc(line.lineName) + '）' : '') + '，綁定一次手機和姓名，之後就不用再填。') + '</span>' +
+        (line.pending ? '' : '<button class="link-btn" type="button" data-action="line-bind">綁定</button>') + '</div>';
+    }
+    var url = state.info && state.info.lineLiffUrl;
+    return '<div class="welcome line-bar"><span>' + (lineRequired() ? '查詢／取消預約要從手作森林官方 LINE 開啟。' : '從手作森林官方 LINE 開啟：首次使用需確認姓名與手機，綁定後就不用再填。') + '</span>' +
+      (url ? '<a class="link-btn" target="_top" href="' + esc(url) + '">用 LINE 開啟</a>' : '') + '</div>';
+  }
+
+  function renderBind() {
+    var line = state.line;
+    if (!lineOn() || !line.active) {
+      return topbar('綁定 LINE', '') + '<div class="empty"><p>請從手作森林官方 LINE 開啟約課頁，再綁定。</p>' +
+        '<button class="primary" type="button" data-action="home">回到首頁</button></div>';
+    }
+    var review = line.canRequest && !line.pending
+      ? '<div class="empty"><p>如果你是第一次來、還沒有預約紀錄，或姓名和預約時不一樣，可以請老師幫你確認。</p>' +
+        '<button class="ghost" type="button" data-action="line-review"' + (state.busy ? ' disabled' : '') + '>請老師幫我確認</button></div>'
+      : '';
+    return topbar('綁定 LINE', '只需要做一次') + renderBanner() +
+      '<form data-form="linebind">' +
+        '<p class="hint">請填預約時用的手機和姓名。對上約課紀錄就會綁定這個 LINE，之後查詢、取消、預約都不用再填。一支手機只能綁一個 LINE。</p>' +
+        '<label for="bind-contact">手機號碼</label>' +
+        '<input id="bind-contact" data-field="bind-contact" autocomplete="tel" inputmode="tel" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(line.bindContact) + '" placeholder="0912345678">' +
+        '<label for="bind-name">同學姓名</label>' +
+        '<input id="bind-name" data-field="bind-name" autocomplete="name" value="' + esc(line.bindName) + '" placeholder="和預約時填的姓名相同">' +
+        '<button class="primary" type="submit"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? '核對中…' : '綁定') + '</button>' +
+      '</form>' + review;
+  }
+
+  function snapshot() {
+    return {
+      view: state.view,
+      course: state.course,
+      month: state.month,
+      selectedDate: state.selectedDate,
+      selectedFloor: state.selectedFloor,
+      selectedSlot: state.selectedSlot,
+      mode: state.mode
+    };
+  }
+
+  function go(view) {
+    state.view = view;
+    state.error = '';
+    state.notice = '';
+    state.pendingCancel = null;
+    history.pushState(snapshot(), '');
+    render();
+  }
+
+  function onPop(event) {
+    var saved = event.state || { view: 'home' };
+    state.view = saved.view || 'home';
+    state.course = saved.course || '';
+    state.month = saved.month || state.month;
+    state.selectedDate = saved.selectedDate || '';
+    state.selectedFloor = saved.selectedFloor || '';
+    state.selectedSlot = saved.selectedSlot || '';
+    state.mode = saved.mode || 'book';
+    state.error = '';
+    state.notice = '';
+    state.pendingCancel = null;
+    state.altPrompt = null;
+    if (state.view === 'home') loadMine();
+    if (state.view === 'calendar' && state.course && !state.avail) {
+      loadAvailability(state.course);
+      return;
+    }
+    render();
+  }
+
+  function onClick(event) {
+    var node = event.target;
+    while (node && node !== document) {
+      if (node.getAttribute && node.getAttribute('data-action')) break;
+      node = node.parentNode;
+    }
+    if (!node || !node.getAttribute) return;
+    var action = node.getAttribute('data-action');
+    if (node.disabled) return;
+    if (action === 'open-course') openCourse(node.getAttribute('data-course'));
+    else if (action === 'back') history.back();
+    else if (action === 'retry-home') loadInfo();
+    else if (action === 'retry-calendar') loadAvailability(state.course);
+    else if (action === 'shift-month') shiftMonth(Number(node.getAttribute('data-dir')));
+    else if (action === 'select-day') selectDay(node.getAttribute('data-date'));
+    else if (action === 'pick-slot') pickSlot(node.getAttribute('data-slot'), node.getAttribute('data-floor') || '');
+    else if (action === 'pick-wait') pickWait(node.getAttribute('data-slot'), node.getAttribute('data-floor') || '');
+    else if (action === 'alt-book') altBook();
+    else if (action === 'alt-keep') altKeep();
+    else if (action === 'alt-close') { state.altPrompt = null; render(true); }
+    else if (action === 'add-calendar') addCalendar();
+    else if (action === 'lookup') { go('lookup'); if (lineBound() && state.info && state.info.lookupEnabled !== false) submitLookup(); }
+    else if (action === 'home') go('home');
+    else if (action === 'ask-cancel') askCancel(node.getAttribute('data-row'));
+    else if (action === 'ask-cancel-wait') askCancelWait(node.getAttribute('data-row'));
+    else if (action === 'close-modal') closeModal(node, event);
+    else if (action === 'confirm-cancel') confirmCancel();
+    else if (action === 'forget') forgetMe();
+    else if (action === 'line-bind') openBind();
+    else if (action === 'line-review') requestReview();
+    else if (action === 'line-logout') { lineLogoutNow(); state.notice = '已登出 LINE。'; render(true); }
+    // v24：原地變更課程／樓層／時段。
+    else if (action === 'modify-open') openModify(node.getAttribute('data-row'));
+    else if (action === 'modify-cancel') { state.modify = null; render(true); }
+    else if (action === 'modify-pick') pickModify(node.getAttribute('data-field'), node.getAttribute('data-value'));
+    else if (action === 'modify-save') saveModify();
+    // T-59
+    else if (action === 'tour-replay') tourStart_(true);
+  }
+
+  function onSubmit(event) {
+    event.preventDefault();
+    var form = event.target.getAttribute('data-form');
+    if (form === 'book') submitBook();
+    if (form === 'lookup') submitLookup();
+    if (form === 'linebind') submitBind();
+  }
+
+  function onInput(event) {
+    var field = event.target.getAttribute('data-field');
+    if (field && state.draft.hasOwnProperty(field)) state.draft[field] = event.target.value;
+    if (field === 'name') state.nameTouched = true;
+    if (field === 'lookup') state.lookupContact = event.target.value;
+    if (field === 'lookup-name') state.lookupName = event.target.value;
+    if (field === 'bind-contact') state.line.bindContact = event.target.value;
+    if (field === 'bind-name') state.line.bindName = event.target.value;
+  }
+
+  // 離開欄位時才整理與提醒，避免打字打到一半就跳出提示。
+  function onChange(event) {
+    var field = event.target.getAttribute('data-field');
+    if (field === 'name') {
+      state.draft.name = event.target.value;
+      setText('name-warn', nameWarning(state.draft.name));
+    } else if (field === 'contact') {
+      var cleaned = cleanPhone(event.target.value);
+      event.target.value = cleaned;
+      state.draft.contact = cleaned;
+      setText('contact-warn', contactWarning(cleaned));
+      // 換成別支手機，就不再說「歡迎回來」舊的那位。
+      var savedNow = loadSaved();
+      if (state.fromDevice && normalizePhone(cleaned) !== normalizePhone(savedNow.contact)) {
+        state.fromDevice = false;
+        renderWelcome();
+      }
+    } else if (field === 'lookup') {
+      var cleanedLookup = cleanPhone(event.target.value);
+      event.target.value = cleanedLookup;
+      state.lookupContact = cleanedLookup;
+    }
+  }
+
+  function setText(id, text) {
+    var node = document.getElementById(id);
+    if (!node) return;
+    node.textContent = text || '';
+    node.hidden = !text;
+  }
+
+  // v18：不再依手機向伺服器要姓名（後端依手機查姓名的功能已停用），姓名只用這台裝置自己記住的。
+  function renderWelcome() {
+    var node = document.getElementById('welcome');
+    if (node) node.innerHTML = welcomeHtml();
+  }
+
+  function welcomeHtml() {
+    var name = state.fromDevice ? state.draft.name : '';
+    if (!name) return '';
+    return '<span>歡迎回來，' + esc(name) + '</span>' +
+      '<button class="link-btn" type="button" data-action="forget">不是你？清除</button>';
+  }
+
+  function forgetMe() {
+    lineLogoutNow();
+    clearSaved();
+    state.draft = { name: '', contact: '', note: state.draft.note || '' };
+    state.fromDevice = false;
+    state.nameTouched = false;
+    state.lookupContact = '';
+    state.lookupName = '';
+    state.lookupResult = null;
+    state.mine = null;
+    state.mineTried = false;
+    state.error = '';
+    render(true);
+  }
+
+  function openCourse(course) {
+    state.course = course;
+    state.avail = null;
+    state.selectedDate = '';
+    state.selectedFloor = '';
+    state.selectedSlot = '';
+    state.month = '';
+    state.loading = true;
+    state.error = '';
+    go('calendar');
+    loadAvailability(course);
+  }
+
+  function loadAvailability(course) {
+    state.loading = true;
+    state.error = '';
+    render();
+    callApi('getAvailability', course, { retry: true, onRetry: function (msg) {
+      state.sendStatus = msg;
+      render();
+    } }).then(function (result) {
+      state.loading = false;
+      state.sendStatus = '';
+      if (!result || !result.ok) {
+        state.error = (result && result.message) || '讀取可約日期失敗，請稍後再試。';
+        render();
+        return;
+      }
+      state.avail = result;
+      var startMonth = (result.calendarStart || result.today || '').slice(0, 7);
+      if (!state.month || monthKeys().indexOf(state.month) < 0) state.month = startMonth;
+      ensureSelection();
+      history.replaceState(snapshot(), '');
+      render();
+    }).catch(function () {
+      state.loading = false;
+      state.sendStatus = '';
+      state.error = '連不上約課系統，請稍後再試。';
+      render();
+    });
+  }
+
+  function ensureSelection() {
+    var days = daysInMonth(state.month);
+    var chosen = findDay(state.selectedDate);
+    if (chosen && chosen.date.slice(0, 7) === state.month) return;
+    var pick = '';
+    for (var i = 0; i < days.length; i++) {
+      if (isBookableDay(days[i])) { pick = days[i].date; break; }
+    }
+    if (!pick) {
+      for (var j = 0; j < days.length; j++) {
+        if (!days[j].isPast) { pick = days[j].date; break; }
+      }
+    }
+    if (!pick && days.length) pick = days[0].date;
+    state.selectedDate = pick;
+  }
+
+  function currentFloor(day) {
+    var floors = (day && day.floors) || [];
+    for (var i = 0; i < floors.length; i++) if (floors[i].floor === state.selectedFloor) return floors[i];
+    return floors[0] || null;
+  }
+
+  function shiftMonth(dir) {
+    var months = monthKeys();
+    var index = months.indexOf(state.month);
+    var next = months[index + dir];
+    if (!next) return;
+    state.month = next;
+    ensureSelection();
+    render();
+  }
+
+  function selectDay(date) {
+    state.selectedDate = date;
+    state.error = '';
+    render(true);
+  }
+
+  function closeModal(node, event) {
+    if (node.classList && node.classList.contains('modal-back') && event.target !== node) return;
+    state.pendingCancel = null;
+    state.altPrompt = null;
+    render(true);
+  }
+
+  // v20：兩層都開的日子，同學自己選要約哪一層（按的那一列帶 data-floor）。一層樓的日子沒有 data-floor，照舊。
+  function pickSlot(slot, floor) {
+    var day = findDay(state.selectedDate);
+    if (!day) return;
+    var st = floor ? floorSlotState(day, floor, slot) : slotState(day, slot);
+    if (!st || !st.bookable) return;
+    state.selectedSlot = slot;
+    state.mode = 'book';
+    state.selectedFloor = floor || slotFloor(day, slot);
+    state.error = '';
+    go('form');
+  }
+
+  // v9：額滿的時段加入候補。樓層就用畫面上選的那一層。
+  // v20：兩層都開的日子，所有層都額滿才有候補，一律排本樓隊伍（候補按鈕只出現在那一列）。
+  // v28：改成只要這一層額滿，這一層就能候補；候補記在這一層。
+  function pickWait(slot, floor) {
+    var day = findDay(state.selectedDate);
+    var st = day ? (floor ? floorSlotState(day, floor, slot) : slotState(day, slot)) : null;
+    if (!st || !st.waitable) return;
+    state.selectedSlot = slot;
+    state.mode = 'wait';
+    state.selectedFloor = floor || slotFloor(day, slot);
+    state.error = '';
+    // T-54：另一樓層同日同時段還有空位，先問要不要改約。
+    var alt = floor ? alternateFloorOpen_(day, slot, floor) : null;
+    if (alt) {
+      state.altPrompt = { slot: slot, floor: floor, altFloor: alt.floor, remaining: alt.remaining };
+      render(true);
+      return;
+    }
+    go('form');
+  }
+
+  function altBook() {
+    var a = state.altPrompt;
+    if (!a) return;
+    state.altPrompt = null;
+    pickSlot(a.slot, a.altFloor);
+  }
+
+  function altKeep() {
+    if (!state.altPrompt) return;
+    state.altPrompt = null;
+    state.mode = 'wait';
+    go('form');
+  }
+
+  // T-54：提示列點一下，直接選那個有空位的時段。
+  function submitBook() {
+    if (state.busy) return;
+    if (lineBound()) useBound();
+    var name = state.draft.name.replace(/^\s+|\s+$/g, '');
+    var contact = normalizePhone(state.draft.contact);
+    if (!name) { state.error = '請填寫同學姓名。'; render(); return; }
+    if (!contact) {
+      state.error = state.draft.contact.replace(/^\s+|\s+$/g, '') ? PHONE_WARNING : '請填寫手機號碼。';
+      render();
+      return;
+    }
+    state.draft.contact = contact;
+    state.busy = true;
+    state.error = '';
+    state.sendStatus = '登記送出中，請稍候… 排隊處理中，請勿重複點擊。';
+    render();
+    var waiting = state.mode === 'wait';
+    callApi(waiting ? 'submitWaitlist' : 'submitBooking', {
+      course: state.course,
+      floor: state.selectedFloor,
+      date: state.selectedDate,
+      slot: state.selectedSlot,
+      name: name,
+      contact: contact,
+      note: state.draft.note.replace(/^\s+|\s+$/g, ''),
+      lineSession: lineSessionArg()
+    }, { retry: true, onRetry: function (msg) {
+      state.sendStatus = msg;
+      render();
+    } }).then(function (result) {
+      state.busy = false;
+      state.sendStatus = '';
+      handleLineResult(result);
+      if (!result || !result.ok) {
+        state.error = (result && result.message) || (waiting ? '候補沒有成功，請稍後再試。' : '預約沒有成功，請稍後再試。');
+        // v20：候補其實還有位子（有人剛取消）：回到日曆重新讀一次，才會看到正確的樓層與位數。
+        if (result && result.code === 'notfull') {
+          var notice = state.error;
+          state.view = 'calendar';
+          state.avail = null;
+          loadAvailability(state.course);
+          state.error = notice;
+          render();
+          return;
+        }
+        render();
+        return;
+      }
+      state.confirmKind = waiting && result.waitlist ? 'wait' : 'book';
+      state.confirmation = result.waitlist || result.booking;
+      state.confirmDup = result.duplicate ? (result.message || '') : '';
+      state.lookupContact = contact;
+      // 記住這支裝置上的姓名與手機，下次自動帶入（姓名以名單校正後的為準）。
+      var finalName = (state.confirmation && state.confirmation.name) || name;
+      saveStudent(finalName, contact);
+      state.fromDevice = true;
+      state.lookupName = finalName;
+      state.draft = { name: finalName, contact: contact, note: '' };
+      // T-59：已經自己完成預約（或候補），就不再自動跳出首次使用導覽。
+      tourMarkDone_();
+      state.avail = null;
+      state.view = 'done';
+      state.error = '';
+      history.replaceState(snapshot(), '');
+      render();
+    }).catch(function () {
+      state.busy = false;
+      state.sendStatus = '';
+      // T-54：斷線／逾時時，伺服器可能其實已經寫入，不要說「沒有完成」。
+      state.error = UNCERTAIN_MSG;
+      render();
+    });
+  }
+
+  function submitLookup(keepNotice) {
+    if (state.busy) return;
+    if (lineBound()) useBound();
+    var contact = state.lookupContact.replace(/^\s+|\s+$/g, '');
+    var name = state.lookupName.replace(/^\s+|\s+$/g, '');
+    if (!contact || !name) { state.error = '請填寫手機號碼和同學姓名。'; render(); return; }
+    // 手機先整理成標準格式；老師幫忙登記的 LINE ID 則照原樣查。
+    contact = normalizePhone(contact) || contact;
+    state.lookupContact = contact;
+    state.busy = true;
+    state.error = '';
+    if (!keepNotice) state.notice = '';
+    render();
+    callApi('lookupBookings', { contact: contact, name: name, ticket: loadTicket(), lineSession: lineSessionArg() }).then(function (result) {
+      state.busy = false;
+      handleLineResult(result);
+      if (!result || !result.ok) {
+        state.lookupResult = null;
+        state.error = (result && result.message) || '查詢失敗，請稍後再試。';
+        if (result && result.code === 'disabled' && state.info) state.info.lookupEnabled = false;
+        render();
+        return;
+      }
+      state.lookupResult = result;
+      state.mine = result;
+      // 核對成功：記住這台裝置的手機、姓名與通行證（「不是你？清除」可以清掉）。
+      if (result.ticket) saveTicket(result.ticket);
+      saveStudent(name, contact);
+      if (!state.fromDevice && !state.draft.name && !state.draft.contact) {
+        state.draft = { name: name, contact: contact, note: state.draft.note || '' };
+        state.fromDevice = true;
+      }
+      render();
+    }).catch(function () {
+      state.busy = false;
+      state.error = '連不上約課系統，請稍後再試。';
+      render();
+    });
+  }
+
+  function askCancel(row) {
+    var list = (state.lookupResult && state.lookupResult.bookings) || [];
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].row) === String(row)) {
+        state.pendingCancel = list[i];
+        render();
+        return;
+      }
+    }
+  }
+
+  function askCancelWait(row) {
+    var list = (state.lookupResult && state.lookupResult.waitlist) || [];
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].row) === String(row)) {
+        state.pendingCancel = list[i];
+        render();
+        return;
+      }
+    }
+  }
+
+  function confirmCancel() {
+    var booking = state.pendingCancel;
+    if (!booking || state.busy) return;
+    state.busy = true;
+    state.error = '';
+    state.sendStatus = '取消送出中，請稍候… 排隊處理中，請勿重複點擊。';
+    render();
+    var isWait = booking.kind === 'wait';
+    callApi(isWait ? 'cancelWaitlist' : 'cancelBooking', {
+      contact: state.lookupContact,
+      name: state.lookupName.replace(/^\s+|\s+$/g, ''),
+      ticket: loadTicket(),
+      lineSession: lineSessionArg(),
+      row: booking.row,
+      date: booking.date,
+      course: booking.course,
+      slot: booking.slot
+    }, { retry: true, onRetry: function (msg) {
+      state.sendStatus = msg;
+      render();
+    } }).then(function (result) {
+      state.busy = false;
+      state.sendStatus = '';
+      state.pendingCancel = null;
+      handleLineResult(result);
+      if (!result || !result.ok) {
+        state.error = (result && result.message) || '取消失敗，請稍後再試。';
+        if (result && result.code === 'disabled' && state.info) state.info.lookupEnabled = false;
+        render();
+        return;
+      }
+      state.modify = null;
+      state.notice = isWait ? '已取消這筆候補。' : '已取消這筆預約。若要再約，請回首頁重選。';
+      state.avail = null;
+      submitLookup(true);
+    }).catch(function () {
+      state.busy = false;
+      state.sendStatus = '';
+      state.pendingCancel = null;
+      state.error = UNCERTAIN_MSG;
+      render();
+      // 重新查一次，讓同學直接看到目前的預約狀態。
+      if (state.view === 'lookup') submitLookup(true);
+    });
+  }
+
+  function render(keepScroll) {
+    var y = keepScroll ? window.scrollY : 0;
+    document.getElementById('app').innerHTML = renderApp();
+    window.scrollTo(0, y);
+    tourAfterRender_();
+  }
+
+  function renderApp() {
+    var main = '';
+    if (state.view === 'home') main = renderHome();
+    else if (state.view === 'calendar') main = renderCalendar();
+    else if (state.view === 'form') main = renderForm();
+    else if (state.view === 'done') main = renderDone();
+    else if (state.view === 'lookup') main = renderLookup();
+    else if (state.view === 'linebind') main = renderBind();
+    else main = renderHome();
+    return main + renderModal();
+  }
+
+  function renderHome() {
+    if (state.loading && !state.info) return '<p class="loading">正在讀取教室資料…</p>';
+    if (!state.info) {
+      return '<div class="empty"><p>' + esc(state.error || '讀取失敗') + '</p><button class="primary" type="button" data-action="retry-home">再試一次</button></div>';
+    }
+    var info = state.info;
+    var cards = '';
+    for (var i = 0; i < info.courses.length; i++) cards += renderCourse(info.courses[i]);
+    var cutoff = info.cancelCutoffDays === 1
+      ? '最晚可在上課前一天於線上取消。'
+      : '最晚可在上課前 ' + info.cancelCutoffDays + ' 天於線上取消。';
+    return '' +
+      '<header class="hero">' +
+        '<div class="brand-row"><p class="brand-en">' + esc(info.studioNameEn) + '</p>' + tourReplayBtn_() + '</div>' +
+        '<h1>' + esc(info.studioName) + '</h1>' +
+        '<p class="tag">' + esc(info.cityNote) + ' · 自己選日期、自己約課</p>' +
+      '</header>' + renderLineBar() + (state.view === 'home' ? renderBanner() : '') +
+      renderMineSummary() +
+      '<div class="stack course-list">' + cards + '</div>' +
+      '<section class="rules">' +
+        '<h2>約課須知</h2>' +
+        '<ul>' +
+          '<li>請依照課程種類預約上課日</li>' +
+          '<li>袋物、洋裁每種課最多可預約2堂，每上完一堂即可再往後預約課程。</li>' +
+          '<li>上課當天才取消課程，或無故未到會記 1 點，累計 2 點暫停使用線上預約系統 7 天。(線上最晚可在上課前一天取消。若臨時不能來，請用 LINE 聯絡教室。)</li>' +
+          '<li>候補規則：滿班時才可以排候補，每人最多可預約兩堂，候補成功會自動遞補並於官方 LINE 訊息通知，若不能上課請至約課系統取消。</li>' +
+        '</ul>' +
+      '</section>';
+  }
+
+  // T-54：首頁卡片標題精簡（袋物原本的長標題會讓三張卡片高度不齊）。
+  function courseCardTitle(course) {
+    return course.id === '袋物' ? '袋物' : (course.label || course.id);
+  }
+
+  // T-54：樓層標籤改成準確說法（週三洋裁在 1樓、週四袋物與週日洋裁可選樓層）。
+  function courseFloorLabel(course) {
+    if (course.id === '袋物') return '主要在 1樓（部分日期可選樓層）';
+    if (course.id === '洋裁') return '主要在 2樓（部分日期可選樓層）';
+    if (course.id === '拼布') return '2樓・全天';
+    return course.floor || '';
+  }
+
+  function renderCourse(course) {
+    var tone = course.id === '洋裁' ? 'clay' : 'forest';
+    var quota = courseQuotaHtml(course);
+    return '' +
+      '<button class="course ' + tone + '" type="button" data-action="open-course" data-course="' + esc(course.id) + '">' +
+        '<span class="body">' +
+          '<span class="kicker"><span class="title">' + esc(courseCardTitle(course)) + '</span>' + quota + '</span>' +
+          '<span class="floor-note">' + esc(courseFloorLabel(course)) + '</span>' +
+          '<p>' + esc(course.openText) + (course.id === '袋物' ? ' · ' + esc(course.label) : '') + '</p>' +
+          '<span class="go">查看可約日期</span>' +
+        '</span>' +
+      '</button>';
+  }
+
+  function renderCalendar() {
+    var course = courseInfo(state.course);
+    var title = course ? course.label : '約課';
+    var sub = course ? (course.where || course.classroom) : '';
+    var body;
+    if (state.loading && !state.avail) body = (state.sendStatus ? sendStatusHtml() : '') + '<p class="loading">正在讀取可約日期…</p>';
+    else if (!state.avail) {
+      body = '<div class="empty"><p>' + esc(state.error || '讀取失敗') + '</p><button class="primary" type="button" data-action="retry-calendar">再試一次</button></div>';
+    } else body = renderMonth() + renderDayPanel();
+    return topbar(title, sub) + renderBanner() + body;
+  }
+
+  function renderMonth() {
+    var months = monthKeys();
+    var index = months.indexOf(state.month);
+    var days = daysInMonth(state.month);
+    var blanks = days.length ? days[0].weekday : 0;
+    var cells = '';
+    for (var b = 0; b < blanks; b++) cells += '<span></span>';
+    for (var i = 0; i < days.length; i++) cells += renderDayCell(days[i]);
+    var heads = ['日', '一', '二', '三', '四', '五', '六'];
+    var headHtml = '';
+    for (var h = 0; h < heads.length; h++) headHtml += '<span>' + heads[h] + '</span>';
+    return '' +
+      '<div class="month-bar">' +
+        '<button class="icon-btn" type="button" data-action="shift-month" data-dir="-1"' + (index <= 0 ? ' disabled' : '') + ' aria-label="上個月">‹</button>' +
+        '<strong>' + esc(monthLabel(state.month)) + '</strong>' +
+        '<button class="icon-btn" type="button" data-action="shift-month" data-dir="1"' + (index >= months.length - 1 ? ' disabled' : '') + ' aria-label="下個月">›</button>' +
+      '</div>' +
+      '<div class="week">' + headHtml + '</div>' +
+      '<div class="grid">' + cells + '</div>' +
+      '<div class="legend">' + (state.avail.fullDayOnly ? '<span>有標示「全天」的日子才有課</span>' : '<span>休＝不開放</span>') + '<span>有位＝可以直接預約 · 剩1＝只剩 1 位 · 候補＝額滿可候補 · 額滿＝沒有位子</span>' + (monthHasSpecial(days) ? '<span class="sp-key">有特別課程</span>' : '') + '<span>可約到 ' + esc(state.avail.windowEndLabel) + '</span></div>';
+  }
+
+  function renderDayCell(day) {
+    var cls = 'day';
+    if (day.isPast) cls += ' past';
+    else if (day.closed) cls += ' closed';
+    if (day.pinbuDay && !day.isPast) cls += ' pinbu';
+    if (day.date === state.selectedDate) cls += ' selected';
+    if (day.isToday) cls += ' today';
+    if (day.hasSpecial && !day.isPast && !day.closed) cls += ' special';
+    var mark;
+    if (day.noClass && !day.isPast) { cls += ' noclass'; mark = ''; }
+    if (day.isPast) mark = '';
+    else if (day.noClass) mark = '';
+    else if (day.closed) mark = '<span class="mark">休</span>';
+    else if (day.pinbuDay) mark = '<span class="mark"><em>全天</em></span>';
+    else {
+      // T-54：改成看得懂的狀態字（有位／剩N／候補／額滿），不再顯示「上6/4」這種縮寫。
+      var status = dayCellStatus_(day);
+      mark = '<span class="mark"><em class="st st-' + status.key + '">' + esc(status.text) + '</em></span>';
+    }
+    var statusLabel = (!day.isPast && !day.noClass && !day.closed && !day.pinbuDay) ? ' ' + dayCellStatus_(day).text : '';
+    var label = day.date + ' ' + day.weekdayLabel + statusLabel + (day.closed && !day.noClass ? ' 休' : '') + (day.pinbuDay ? ' 有拼布證書' : '') + (day.hasSpecial && !day.closed ? ' 有特別課程' : '');
+    return '<button type="button" class="' + cls + '" data-action="select-day" data-date="' + esc(day.date) + '" aria-label="' + esc(label) + '" aria-pressed="' + (day.date === state.selectedDate ? 'true' : 'false') + '">' +
+      '<span class="num">' + Number(day.date.slice(8)) + '</span>' + mark + '</button>';
+  }
+
+  // 一層樓的日子：每個半天一個剩餘位數。
+  function halfMark(label, half) {
+    var zero = !half.notOpen && half.remaining <= 0 ? 'zero' : '';
+    return '<em class="' + zero + '">' + label + (half.notOpen ? '–' : seatMark(half.remaining)) + '</em>';
+  }
+
+  // v20：兩層都開的日子，格子每個半天依序顯示 1樓／2樓 各自的剩餘位數（例如「上6/4」）。沒開的那層顯示 –，額滿顯示 滿。
+  function halfMarkMulti(label, key, floors) {
+    var parts = [];
+    var allZero = true;
+    var ordered = floors.slice().sort(function (x, y) { return x.floor < y.floor ? -1 : x.floor > y.floor ? 1 : 0; });
+    for (var i = 0; i < ordered.length; i++) {
+      var half = ordered[i][key];
+      parts.push(half.notOpen ? '–' : seatMark(half.remaining));
+      if (!half.notOpen && half.remaining > 0) allZero = false;
+    }
+    return '<em class="' + (allZero ? 'zero' : '') + '">' + label + parts.join('/') + '</em>';
+  }
+
+  function monthHasMulti(days) {
+    for (var i = 0; i < days.length; i++) if (days[i].multiFloor && !days[i].isPast && !days[i].closed) return true;
+    return false;
+  }
+
+  function monthHasSpecial(days) {
+    for (var i = 0; i < days.length; i++) if (days[i].hasSpecial && !days[i].isPast && !days[i].closed) return true;
+    return false;
+  }
+
+  function specialOf(day, slotId) {
+    var half = slotState(day, slotId);
+    return (half && half.specialName) || '';
+  }
+
+  function renderDayPanel() {
+    var day = findDay(state.selectedDate);
+    if (!day) return '';
+    var heading = esc(formatDay(day));
+    var inner;
+    var when = '';
+    if (day.closed || !(day.floors || []).length) {
+      inner = '<p class="reason">' + esc(day.reasonText) + '</p>';
+    } else {
+      // T-54：樓層一律 1樓在前、2樓在後（後端洋裁是本樓 2樓排前面）。
+      var rooms = orderedFloors_(day);
+      var one = rooms[0];
+      var multi = rooms.length > 1;
+      if (multi) {
+        when = '<p class="when">這天這門課在 ' + esc(rooms.map(function (f) { return f.floor; }).join('、')) + ' 都有開，可以自己選要約哪一層；兩層的座位分開計算，每個時段都會標出樓層和剩餘位數。</p>';
+      } else {
+        when = '<p class="when">' + esc(one.floor) + (one.mixed ? ' · ' + esc(courseNames(one.courses)) + '一起上，共用座位' : '') + '</p>';
+      }
+      // demo48：「目前可直接預約」提示框在所有日子都移除。
+      inner = '';
+      // 拼布證書等只開全天的課：不顯示上午、下午兩張不能選的卡。
+      var slotIds = (state.avail && state.avail.fullDayOnly) ? ['全天'] : ['上午', '下午', '全天'];
+      if (multi) {
+        // T-60：兩層都開的日子，依樓層分成 1樓、2樓 兩個色塊區塊（方案 A），每層內依 上午→下午→全天。
+        inner += renderFloorGroups_(day, rooms, slotIds);
+      } else {
+        for (var si = 0; si < slotIds.length; si++) inner += renderSlot(slotIds[si], slotState(day, slotIds[si]), false, '', '');
+      }
+    }
+    return '<section class="panel"><h2>' + heading + '</h2>' + when + inner + '</section>';
+  }
+
+  // T-60：方案 A 樓層區塊。樓層標題：樓層徽章＋共用座位說明＋這層的狀態（目前皆需候補／已額滿）。
+  // demo48：這層還能直接預約時不顯示狀態小標籤。
+  function floorGroupStatus_(rows) {
+    var anyWait = false;
+    for (var i = 0; i < rows.length; i++) {
+      var st = rows[i].st;
+      if (!st || st.notOpen) continue;
+      if (rows[i].mode === 'book') return '可直接預約';
+      if (rows[i].mode === 'wait') anyWait = true;
+    }
+    return anyWait ? '目前皆需候補' : '已額滿';
+  }
+
+  function renderFloorGroups_(day, rooms, slotIds) {
+    var html = '';
+    for (var f = 0; f < rooms.length; f++) {
+      var room = rooms[f];
+      var mine = [];
+      for (var si = 0; si < slotIds.length; si++) {
+        var rows = slotRowsFor(day, slotIds[si]);
+        for (var ri = 0; ri < rows.length; ri++) if (rows[ri].floor === room.floor) mine.push({ slot: slotIds[si], row: rows[ri] });
+      }
+      var theme = room.floor === '2樓' ? 'f2' : (room.floor === '1樓' ? 'f1' : 'fx');
+      var label = String(room.floor || '').replace(/^(\d)樓$/, '$1 樓');
+      var note = room.mixed ? '<span class="floor-group-note">' + esc(sharedNames(room.courses)) + '共用座位</span>' : '';
+      var status = floorGroupStatus_(mine.map(function (m) { return m.row; }));
+      html += '<section class="floor-group ' + theme + '" data-floor-group="' + esc(room.floor) + '" aria-label="' + esc(room.floor) + '">' +
+        '<div class="floor-group-head"><span class="floor-group-badge">' + esc(label) + '</span>' + note +
+        (status === '可直接預約' ? '' : '<span class="floor-group-status">' + esc(status) + '</span>') + '</div>';
+      for (var k = 0; k < mine.length; k++) {
+        var r = mine[k].row;
+        html += renderSlot(mine[k].slot, r.st, true, r.floor, r.mode, r.mixed, r.courses);
+      }
+      html += '</section>';
+    }
+    return html;
+  }
+
+  // 兩層都開的日子，這個時段每一層一列：
+  //   這層能約 → 'book'（直接約這一層）。
+  //   v28：這層額滿、可以候補 → 'wait'（候補這一層）。不必等另一層也額滿；另一層還有位子時，額滿的這層照樣可以候補。
+  //   候補綁定這一層，之後只有這一層空出位子才會遞補。
+  function slotRowsFor(day, slotId) {
+    var floors = day.floors || [];
+    var out = [];
+    floors = floors.slice().sort(floorOrderCmp_);
+    for (var k = 0; k < floors.length; k++) {
+      var st = JSON.parse(JSON.stringify(floorOwnState(floors[k], slotId)));
+      var mode = 'off';
+      if (st.bookable) mode = 'book';
+      else if (st.waitable) mode = 'wait';
+      out.push({ floor: floors[k].floor, st: st, mode: mode, mixed: !!floors[k].mixed, courses: floors[k].courses || [] });
+    }
+    return out;
+  }
+
+  function floorOwnState(floorEntry, slotId) {
+    if (slotId === '上午') return floorEntry.morning;
+    if (slotId === '下午') return floorEntry.afternoon;
+    return floorEntry.fullDay;
+  }
+
+  // 指定樓層的時段狀態（找不到那一層就退回日子本身挑出來的那層）。
+  function floorSlotState(day, floor, slotId) {
+    var floors = (day && day.floors) || [];
+    for (var i = 0; i < floors.length; i++) if (floors[i].floor === floor) return floorOwnState(floors[i], slotId);
+    return slotState(day, slotId);
+  }
+
+  // multiFloor：這天兩層都開這門課，每一列標出樓層（混班那層加「袋物、洋裁共用座位」）和剩餘位數。
+  function renderSlot(slotId, slotState, multiFloor, floorName, mode, mixed, courses) {
+    var meta = slotMeta(slotId);
+    if (!meta) return '';
+    var sp = slotState.specialName ? '<em class="sp">' + esc(slotState.specialName) + '</em>' : '';
+    var floorAttr = multiFloor ? ' data-floor="' + esc(floorName) + '"' : '';
+    if (multiFloor) {
+      sp += '<em class="floortag">' + esc(floorName) + (mixed && !slotState.notOpen ? ' · ' + esc(sharedNames(courses)) + '共用座位' : '') + '</em>';
+    }
+    var waitable = multiFloor ? mode === 'wait' : (!slotState.bookable && slotState.waitable);
+    if (waitable) {
+      return '<button class="slot wait" type="button" data-action="pick-wait" data-slot="' + esc(slotId) + '"' + floorAttr + '><span><strong>' + esc(meta.label) + '</strong><small>' + esc(meta.time) + '</small>' + sp + '</span>' +
+        '<span class="remain"><span class="full-tag">' + esc(String(slotState.hint || '已額滿').replace(/・可候補$/, '')) + '</span><span class="wait-go">候補 · 第 ' + esc((slotState.waitCount || 0) + 1) + ' 位</span></span></button>';
+    }
+    if (!slotState.bookable) {
+      return '<div class="slot disabled"><span><strong>' + esc(meta.label) + '</strong><small>' + esc(meta.time) + '</small>' + sp + '</span><span class="remain">' + esc(String(slotState.hint || '已額滿').replace(/・可候補$/, '')) + '</span></div>';
+    }
+    return '<button class="slot" type="button" data-action="pick-slot" data-slot="' + esc(slotId) + '"' + floorAttr + '><span><strong>' + esc(meta.label) + '</strong><small>' + esc(meta.time) + '</small>' + sp + '</span><span class="remain">' + esc(slotState.hint) + '</span></button>';
+  }
+
+  function renderForm() {
+    var course = courseInfo(state.course);
+    var day = findDay(state.selectedDate);
+    var meta = slotMeta(state.selectedSlot);
+    if (!course || !day || !meta) {
+      return topbar('填寫預約', '') + '<div class="empty"><p>請先選擇日期和時段。</p><button class="primary" type="button" data-action="home">回到首頁</button></div>';
+    }
+    var nameWarn = nameWarning(state.draft.name);
+    var contactWarn = contactWarning(state.draft.contact);
+    var floorNow = currentFloor(day);
+    var floorLabel = floorNow ? floorNow.floor : course.floor;
+    var slotNow = state.selectedFloor ? floorSlotState(day, state.selectedFloor, state.selectedSlot) : slotState(day, state.selectedSlot);
+    if (state.selectedFloor) floorLabel = state.selectedFloor;
+    else if (slotNow && slotNow.floor) floorLabel = slotNow.floor;
+    var overflowNote = '';
+    var waiting = state.mode === 'wait';
+    var wst = waiting ? slotNow : null;
+    var waitPos = wst ? (wst.waitCount || 0) + 1 : 1;
+    var minDays = (state.info && state.info.waitlistMinDays) || 2;
+    var maxWait = (state.info && state.info.maxWaitlist) || 2;
+    var notifyText = lineBound() ? '遞補成功時會用 LINE 通知你。' : '請留意首頁「我的預約」或老師的通知。';
+    var fullDayWait = '';
+    if (waiting && state.selectedSlot === '全天' && slotNow) {
+      var halves = fullDayHalvesLeft_(day, state.selectedFloor);
+      if (halves) {
+        fullDayWait = '<span class="fullday-left">這天' + (floorLabel ? esc(floorLabel) : '') + '：上午剩 ' + esc(halves.morning) + ' 位、下午剩 ' + esc(halves.afternoon) + ' 位。候補期間不會先為您保留其中半天名額。</span>';
+      }
+    }
+    var waitBox = waiting
+      ? '<div class="wait-note"><strong>這個時段已額滿，你會是候補第 ' + esc(waitPos) + ' 位。</strong>' +
+        fullDayWait +
+        '<span>上課前 ' + esc(minDays) + ' 天以前' + (floorLabel ? esc(floorLabel) : '這一層') + '有人取消，系統會自動幫你遞補上課。' + notifyText + '候補只會遞補同一層空出的位子。</span></div>'
+      : '';
+    return topbar(waiting ? '加入候補' : '填寫預約', course.label + ' · ' + floorLabel) + renderBanner() + waitBox + overflowNote +
+      '<form data-form="book" novalidate>' +
+        '<div class="summary"><span>' + esc(formatDay(day)) + '</span><strong>' + esc(meta.label) + ' ' + esc(meta.time) + '</strong>' + (specialOf(day, state.selectedSlot) ? '<span class="sp">' + esc(specialOf(day, state.selectedSlot)) + '</span>' : '') + '<span>' + esc(course.label + ' · ' + floorLabel) + '</span></div>' +
+        (lineBound() ? renderLineBar() : '<div id="welcome" class="welcome">' + welcomeHtml() + '</div>') +
+        '<label for="student-name">同學姓名</label>' +
+        '<input id="student-name" data-field="name" name="name" autocomplete="name" placeholder="例如：王小美" aria-describedby="name-hint name-warn" required value="' + esc(state.draft.name) + '"' + (lineBound() ? ' readonly' : '') + '>' +
+        '<p class="hint" id="name-hint">請填中文全名，老師才不會把同名的同學搞混。</p>' +
+        '<p class="warn" id="name-warn" role="status"' + (nameWarn ? '' : ' hidden') + '>' + esc(nameWarn) + '</p>' +
+        '<label for="student-contact">手機號碼</label>' +
+        '<input id="student-contact" data-field="contact" name="contact" autocomplete="tel" inputmode="tel" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="0912345678" aria-describedby="contact-hint contact-warn" required value="' + esc(state.draft.contact) + '"' + (lineBound() ? ' readonly' : '') + '>' +
+        '<p class="hint" id="contact-hint">' + (lineBound() ? '已用 LINE 綁定，姓名和手機不能在這裡改；要換請用 LINE 聯絡教室。' : '用手機號碼認人，空白、橫線、全形數字都沒關係。') + '</p>' +
+        '<p class="warn" id="contact-warn" role="status"' + (contactWarn ? '' : ' hidden') + '>' + esc(contactWarn) + '</p>' +
+        '<label for="student-note">備註（選填）</label>' +
+        '<textarea id="student-note" data-field="note" name="note" maxlength="200" placeholder="例如：初學、想做托特包">' + esc(state.draft.note) + '</textarea>' +
+        (waiting
+          ? '<p class="hint">候補一定要留手機，遞補成功時教室才能通知你。候補不算進預約堂數，每種課程最多同時候補 ' + esc(maxWait) + ' 堂。</p>'
+          : '<p class="hint">送出後就幫你留位子。' + (course.noLimit ? '' : '每種課程最多同時有 ' + esc(state.info ? state.info.maxUpcoming : 2) + ' 堂還沒上的預約。') + '</p>') +
+        (waiting
+          ? '<p class="hint rule-note">遞補成功後會自動轉為正式預約（不需再回覆確認）。' + (lineBound() ? '遞補成功會用 LINE 通知你。' : '請留意預約查詢或老師通知。') + '</p>'
+          : deadlineHtml_(state.selectedDate, false)) +
+        sendStatusHtml() +
+        '<div class="form-actions"><button class="primary" type="submit"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? '登記送出中，請稍候…' : (waiting ? '加入候補' : '確認預約')) + '</button></div>' +
+      '</form>';
+  }
+
+  function renderDone() {
+    var booking = state.confirmation;
+    if (!booking) return renderHome();
+    if (state.confirmKind === 'wait') return renderWaitDone(booking);
+    return '' +
+      '<section class="confirm">' +
+        '<div class="seal" aria-hidden="true">成</div>' +
+        '<h2>預約完成</h2>' +
+        '<p class="lead">位子先幫你留著了。</p>' +
+        (state.confirmDup ? '<p class="hint">' + esc(state.confirmDup) + '</p>' : '') +
+        '<dl class="facts">' +
+          fact('課程', courseLabel(booking)) +
+          fact('日期', booking.dateLabel) +
+          fact('時段', booking.slot + ' ' + booking.time) +
+          fact('樓層', booking.floor) +
+          fact('姓名', booking.name) +
+          (booking.note ? fact('備註', booking.note) : '') +
+        '</dl>' +
+        deadlineHtml_(booking.date, false) +
+        '<p class="hint">請於上課時間到教室。若要取消，請到首頁「我的預約」。</p>' +
+        (icsSupported_() ? '<button class="ghost cal-btn" type="button" data-action="add-calendar">加入手機行事曆</button><div style="height:8px"></div>' : '') +
+        '<button class="primary" type="button" data-action="lookup">查詢我的預約</button>' +
+        '<div style="height:8px"></div>' +
+        '<button class="ghost" type="button" data-action="home">回到首頁</button>' +
+      '</section>';
+  }
+
+  function renderWaitDone(entry) {
+    var minDays = (state.info && state.info.waitlistMinDays) || 2;
+    return '' +
+      '<section class="confirm">' +
+        '<div class="seal wait" aria-hidden="true">候</div>' +
+        '<h2>已加入候補</h2>' +
+        '<p class="lead">目前候補第 ' + esc(entry.position) + ' 位。</p>' +
+        (state.confirmDup ? '<p class="hint">' + esc(state.confirmDup) + '</p>' : '') +
+        '<dl class="facts">' +
+          fact('課程', courseLabel(entry)) +
+          fact('日期', entry.dateLabel) +
+          fact('時段', entry.slot + ' ' + entry.time) +
+          fact('樓層', entry.floor) +
+          fact('姓名', entry.name) +
+        '</dl>' +
+        '<p class="hint">上課前 ' + esc(minDays) + ' 天以前（' + esc(entry.promoteFromLabel) + ' 之前）有人取消，系統會自動幫你遞補上課，遞補成功後會自動轉為正式預約（不需再回覆確認）。' + (lineBound() ? '遞補成功會用 LINE 通知你。' : '請留意預約查詢或老師通知。') +
+          '比這個晚空出來的位子會直接開放預約，候補就不再遞補。不想候補了，可以到首頁「我的預約」取消。</p>' +
+        '<button class="primary" type="button" data-action="lookup">查詢我的預約與候補</button>' +
+        '<div style="height:8px"></div>' +
+        '<button class="ghost" type="button" data-action="home">回到首頁</button>' +
+      '</section>';
+  }
+
+  function renderLookup() {
+    var result = state.lookupResult;
+    var list = '';
+    var waits = (result && result.waitlist) || [];
+    var books = (result && result.bookings) || [];
+    var stops = (result && result.stopped) || [];
+    if (state.busy && !state.pendingCancel) list = '<p class="loading">查詢中…</p>';
+    else if (result && (books.length || waits.length || stops.length)) {
+      if (result.lock) list += '<div class="banner bad lock-note" role="status">因為上課當天取消累計 ' + esc((state.info && state.info.penaltyPoints) || 2) + ' 次，線上預約和候補暫停到 ' + esc(result.lock.untilLabel) + '（含），' + esc(result.lock.backLabel) + ' 起就可以再約。已約好的課不受影響。</div>';
+      if (stops.length) {
+        list += '<h3 class="list-title">停課通知 <small>這些課因教室臨時停課，不算取消、不會記點</small></h3>';
+        for (var sp = 0; sp < stops.length; sp++) list += renderStopCard(stops[sp]);
+      }
+      if (books.length) {
+        list += '<h3 class="list-title">我的預約</h3>';
+        for (var i = 0; i < books.length; i++) list += renderLookupCard(books[i]);
+      }
+      if (waits.length) {
+        list += '<h3 class="list-title">候補中 <small>有人取消會自動遞補，' + (lineBound() ? '遞補成功會用 LINE 通知你' : '請留意這裡或老師的通知') + '</small></h3>';
+        for (var w = 0; w < waits.length; w++) list += renderWaitCard(waits[w]);
+      }
+    } else if (result) {
+      list = '<div class="empty"><p>' + esc(result.message || '找不到尚未上課的預約。') + '</p></div>';
+    }
+    if (state.info && state.info.lookupEnabled === false) {
+      return topbar('查詢／取消', '目前暫時關閉') +
+        '<div class="empty"><p>線上查詢與取消暫時關閉。需要查詢或取消預約，請用 LINE 聯絡教室。</p>' +
+        '<p class="hint">看課程、名額和預約仍然可以使用。</p></div>' +
+        '<button class="ghost" type="button" data-action="home">回到首頁</button>';
+    }
+    if (lineBound()) {
+      return topbar('查詢／取消', '用 LINE 綁定的資料查詢') + renderBanner() + renderLineBar() +
+        '<form data-form="lookup">' +
+          '<p class="hint">已用 LINE 登入，會查 ' + esc(state.line.bound.name) + '（' + esc(maskPhone(state.line.bound.contact)) + '）的預約。要換手機或姓名，請用 LINE 聯絡教室。</p>' +
+          '<button class="primary" type="submit"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? '查詢中…' : '重新查詢') + '</button>' +
+        '</form>' + list;
+    }
+    if (lineRequired()) {
+      var needBind = state.line.active && !state.line.pending;
+      return topbar('查詢／取消', '要用官方 LINE 開啟') + renderBanner() + renderLineBar() +
+        '<div class="empty"><p>' + (state.line.active
+          ? (state.line.pending ? '你的綁定資料已送給老師確認，確認好之後就可以查詢與取消。急的話請用 LINE 聯絡教室。' : '第一次用 LINE 查詢，請先綁定手機和姓名（只要做一次）。')
+          : '為了保護同學的資料，查詢與取消預約要從手作森林官方 LINE 的選單開啟。') + '</p>' +
+        (needBind ? '<button class="primary" type="button" data-action="line-bind">綁定手機和姓名</button>' : '') + '</div>' +
+        '<button class="ghost" type="button" data-action="home">回到首頁</button>';
+    }
+    var failLimit = (state.info && state.info.lookupFailLimit) || 5;
+    var failMinutes = (state.info && state.info.lookupFailMinutes) || 15;
+    return topbar('查詢／取消', '手機和姓名都對上，才會看到你的預約') + renderBanner() +
+      '<form data-form="lookup">' +
+        '<label for="lookup-contact">手機號碼</label>' +
+        '<input id="lookup-contact" data-field="lookup" autocomplete="tel" inputmode="tel" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(state.lookupContact) + '" placeholder="和預約時填的相同">' +
+        '<p class="hint">空白和橫線不用在意，0912-345-678 和 0912345678 會看成同一個人。</p>' +
+        '<label for="lookup-name">同學姓名</label>' +
+        '<input id="lookup-name" data-field="lookup-name" autocomplete="name" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(state.lookupName) + '" placeholder="和預約時填的姓名相同">' +
+        '<p class="hint">要和預約時填的手機、姓名一模一樣才查得到（空白、全形半形不影響）。為了保護同學的資料，連續核對失敗 ' + esc(failLimit) + ' 次，會暫停 ' + esc(failMinutes) + ' 分鐘。' +
+          ((state.fromDevice || loadSaved().contact) ? ' <button class="link-btn" type="button" data-action="forget">不是你？清除</button>' : '') + '</p>' +
+        '<button class="primary" type="submit"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? '查詢中…' : '查詢預約') + '</button>' +
+      '</form>' + list;
+  }
+
+  function renderLookupCard(booking) {
+    // v24：上課前 2 天以上可以原地變更；2 天內只能取消。
+    var modifyBtn = '';
+    // v28：停權中不能變更，只能取消。
+    if (booking.modifyLocked || (state.lookupResult && state.lookupResult.lock)) {
+      modifyBtn = '<p class="hint modify-note modify-locked">停權期間僅能取消課程，不能變更課程／時段</p>';
+    } else if (booking.canModify) {
+      modifyBtn = '<button class="ghost modify-btn" type="button" data-action="modify-open" data-row="' + esc(booking.row) + '">變更課程／時段</button>';
+    } else if (booking.canModify === false) {
+      modifyBtn = '<p class="hint modify-note">上課前 2 天內無法變更，僅能取消</p>';
+    }
+    var modifyPanel = renderModifyPanel(booking);
+    var cancelBtn = booking.canCancel
+      ? '<button class="danger" type="button" data-action="ask-cancel" data-row="' + esc(booking.row) + '">取消這筆預約</button>'
+      : '<p class="hint">' + esc(booking.cancelHint || '這筆預約不能在線上取消。') + '</p>';
+    var note = booking.note ? '<p class="note">備註：' + esc(booking.note) + '</p>' : '';
+    // v23：候補遞補成功的預約標「候補成功」（這一筆不算進每門課 2 堂）。Styles.html 不在這次部署的檔案裡，樣式直接寫在標籤上。
+    var promotedChip = booking.waitlistPromoted
+      ? ' <span class="promoted-chip" style="display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid #A9BFB1;border-radius:999px;background:#DCE6DF;color:#3F5E50;font-size:13px;font-weight:600;vertical-align:2px">候補成功</span>'
+      : '';
+    return '<article class="lookup-card' + (booking.waitlistPromoted ? ' promoted-ok' : '') + '"><h3>' + esc(courseLabel(booking)) + ' · ' + esc(booking.slot) + promotedChip + '</h3>' +
+      '<p class="meta">' + esc(booking.dateLabel) + '<br>' + esc(booking.time) + ' · ' + esc(booking.floor) + '</p>' +
+      note + deadlineHtml_(booking.date, true, booking) + '<div class="lookup-actions">' + modifyBtn + cancelBtn + '</div>' + modifyPanel + '</article>';
+  }
+
+  // v24：同學在「查詢／取消我的預約」原地變更自己的預約（換課／換樓層／改時段），不會先取消，位子不會被候補補走。
+  function findLookupBooking(row) {
+    var list = (state.lookupResult && state.lookupResult.bookings) || [];
+    for (var i = 0; i < list.length; i++) if (String(list[i].row) === String(row)) return list[i];
+    return null;
+  }
+
+  function openModify(row) {
+    var booking = findLookupBooking(row);
+    if (!booking || !booking.canModify || booking.modifyLocked || (state.lookupResult && state.lookupResult.lock) || state.busy) return;
+    var m = { row: booking.row, loading: true, saving: false, options: null, course: booking.course, floor: booking.floor, slot: booking.slot, error: '' };
+    state.modify = m;
+    state.error = '';
+    state.notice = '';
+    render(true);
+    callApi('getModifyOptions', {
+      contact: state.lookupContact,
+      name: state.lookupName.replace(/^\s+|\s+$/g, ''),
+      ticket: loadTicket(),
+      lineSession: lineSessionArg(),
+      row: booking.row
+    }).then(function (res) {
+      if (state.modify !== m) return;
+      m.loading = false;
+      handleLineResult(res);
+      if (!res || !res.ok) {
+        m.options = null;
+        m.error = (res && res.message) || '讀取失敗，請稍後再試。';
+      } else {
+        m.options = res;
+      }
+      render(true);
+    }).catch(function () {
+      if (state.modify !== m) return;
+      m.loading = false;
+      m.error = '連不上約課系統，請稍後再試。';
+      render(true);
+    });
+  }
+
+  function modifyCourseOf(m, course) {
+    var list = (m.options && m.options.courses) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].course === course) return list[i];
+    return null;
+  }
+
+  function modifyFloorOf(m, course, floor) {
+    var c = modifyCourseOf(m, course);
+    var floors = (c && c.floors) || [];
+    for (var i = 0; i < floors.length; i++) if (floors[i].floor === floor) return floors[i];
+    return null;
+  }
+
+  function modifySlotOf(fi, slot) {
+    var slots = (fi && fi.slots) || [];
+    for (var i = 0; i < slots.length; i++) if (slots[i].slot === slot) return slots[i];
+    return null;
+  }
+
+  function modifySlotOk(fi, slot) {
+    var info = modifySlotOf(fi, slot);
+    return !!info && info.available;
+  }
+
+  function settleModifySlot(m) {
+    var c = modifyCourseOf(m, m.course);
+    var floors = (c && c.floors) || [];
+    if (!modifyFloorOf(m, m.course, m.floor) && floors.length) {
+      // 原本樓層沒有這門課：優先選有空位的樓層。
+      m.floor = floors[0].floor;
+      for (var f = 0; f < floors.length; f++) {
+        if (modifySlotOk(floors[f], m.slot)) { m.floor = floors[f].floor; break; }
+      }
+    }
+    var fi = modifyFloorOf(m, m.course, m.floor);
+    if (modifySlotOk(fi, m.slot)) return;
+    var order = ['上午', '下午', '全天'];
+    for (var i = 0; i < order.length; i++) if (modifySlotOk(fi, order[i])) { m.slot = order[i]; return; }
+  }
+
+  function pickModify(field, value) {
+    var m = state.modify;
+    if (!m || !m.options || m.saving) return;
+    if (field === 'course') m.course = value;
+    else if (field === 'floor') m.floor = value;
+    else if (field === 'slot') m.slot = value;
+    m.error = '';
+    if (field !== 'slot') settleModifySlot(m);
+    render(true);
+  }
+
+  function saveModify() {
+    var m = state.modify;
+    if (!m || !m.options || m.saving || state.busy) return;
+    var booking = findLookupBooking(m.row);
+    if (!booking) { state.modify = null; render(true); return; }
+    var cur = m.options.current;
+    if (m.course === cur.course && m.floor === cur.floor && m.slot === cur.slot) {
+      m.error = '課程、樓層與時段沒有變更。';
+      render(true);
+      return;
+    }
+    m.saving = true;
+    m.error = '';
+    state.sendStatus = '變更送出中，請稍候… 排隊處理中，請勿重複點擊。';
+    render(true);
+    callApi('modifyBooking', {
+      contact: state.lookupContact,
+      name: state.lookupName.replace(/^\s+|\s+$/g, ''),
+      ticket: loadTicket(),
+      lineSession: lineSessionArg(),
+      row: booking.row,
+      origDate: booking.date,
+      origCourse: booking.course,
+      origSlot: booking.slot,
+      origFloor: booking.floor,
+      newCourse: m.course,
+      newFloor: m.floor,
+      newSlot: m.slot
+    }, { retry: true, onRetry: function (msg) {
+      state.sendStatus = msg;
+      render(true);
+    } }).then(function (res) {
+      state.sendStatus = '';
+      handleLineResult(res);
+      if (state.modify === m) m.saving = false;
+      if (!res || !res.ok) {
+        if (state.modify === m) m.error = (res && res.message) || '變更失敗，請稍後再試。';
+        render(true);
+        return;
+      }
+      state.modify = null;
+      state.notice = res.message || '已變更這筆預約。';
+      state.avail = null;
+      submitLookup(true);
+    }).catch(function () {
+      state.sendStatus = '';
+      if (state.modify === m) { m.saving = false; m.error = '連不上約課系統，請稍後再試。'; }
+      render(true);
+    });
+  }
+
+  function renderModifyPanel(booking) {
+    var m = state.modify;
+    if (!m || String(m.row) !== String(booking.row)) return '';
+    var html = '<div class="modify-panel"><h4>變更課程／時段</h4>';
+    if (m.loading) return html + '<p class="hint">讀取空位中…</p></div>';
+    if (!m.options) {
+      return html + '<p class="modify-error">' + esc(m.error || '讀取失敗') + '</p>' +
+        '<button class="ghost" type="button" data-action="modify-cancel">取消</button></div>';
+    }
+    var cur = m.options.current;
+    var courses = m.options.courses || [];
+    html += '<p class="modify-label">課程</p><div class="modify-choices">';
+    for (var c = 0; c < courses.length; c++) {
+      html += '<button class="modify-choice' + (courses[c].course === m.course ? ' on' : '') + '" type="button" data-action="modify-pick" data-field="course" data-value="' + esc(courses[c].course) + '">' + esc(courses[c].courseLabel || courseLabel(courses[c].course)) + '</button>';
+    }
+    html += '</div>';
+    var co = modifyCourseOf(m, m.course);
+    var floors = (co && co.floors) || [];
+    if (floors.length > 1) {
+      html += '<p class="modify-label">樓層</p><div class="modify-choices">';
+      for (var f = 0; f < floors.length; f++) {
+        var fi0 = floors[f];
+        var same = modifySlotOf(fi0, m.slot);
+        var lt = same && same.remaining !== null && same.remaining !== undefined ? '（剩 ' + same.remaining + ' 位）' : '';
+        html += '<button class="modify-choice' + (fi0.floor === m.floor ? ' on' : '') + '" type="button" data-action="modify-pick" data-field="floor" data-value="' + esc(fi0.floor) + '">' + esc(fi0.floor) + esc(lt) + '</button>';
+      }
+      html += '</div>';
+    } else if (floors.length === 1) {
+      html += '<p class="hint">這天「' + esc(courseLabel(m.course)) + '」在 ' + esc(floors[0].floor) + ' 上課</p>';
+    }
+    var fi = modifyFloorOf(m, m.course, m.floor);
+    html += '<p class="modify-label">時段</p><div class="modify-choices">';
+    var slots = (fi && fi.slots) || [];
+    var reasons = [];
+    for (var s = 0; s < slots.length; s++) {
+      var si = slots[s];
+      var left = si.available && si.remaining !== null && si.remaining !== undefined ? '（剩 ' + si.remaining + ' 位）' : '';
+      html += '<button class="modify-choice' + (si.slot === m.slot ? ' on' : '') + '" type="button" data-action="modify-pick" data-field="slot" data-value="' + esc(si.slot) + '"' +
+        (si.available ? '' : ' disabled') + '>' + esc(si.slot) + esc(left) + (si.available ? '' : '・' + esc(si.reason === '已額滿' ? '額滿' : '不可')) + '</button>';
+      if (!si.available && si.reason) reasons.push(si.slot + '：' + si.reason);
+    }
+    html += '</div>';
+    if (reasons.length) html += '<p class="hint">' + reasons.map(esc).join('<br>') + '</p>';
+    var changed = !(m.course === cur.course && m.floor === cur.floor && m.slot === cur.slot);
+    if (changed) html += '<p class="modify-preview">變更後：' + esc(courseLabel(m.course)) + ' · ' + esc(m.floor) + ' · ' + esc(m.slot) + '</p>';
+    if (m.error) html += '<p class="modify-error">' + esc(m.error) + '</p>';
+    html += '<div class="lookup-actions"><button class="primary modify-save" type="button" data-action="modify-save"' + (changed && modifySlotOk(fi, m.slot) && !m.saving ? '' : ' disabled') + '>' + (m.saving ? '變更送出中，請稍候…' : '確認變更') + '</button>' +
+      '<button class="ghost" type="button" data-action="modify-cancel"' + (m.saving ? ' disabled' : '') + '>取消</button></div>' +
+      (m.saving ? sendStatusHtml() : '') +
+      '<p class="hint">直接變更原本的預約，不用先取消，位子會保留給你。</p></div>';
+    return html;
+  }
+
+  (function installModifyStyles() {
+    if (typeof document === 'undefined' || !document.createElement || document.getElementById('v24-modify-style')) return;
+    var st = document.createElement('style');
+    st.id = 'v24-modify-style';
+    st.textContent = '.lookup-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.lookup-actions button{margin-top:0}' +
+      '.modify-note{margin:0;color:#7a7a72}.modify-panel{margin-top:12px;padding:12px;border:1px solid #E3E1DA;border-radius:12px;background:#FAF9F6}' +
+      '.modify-panel h4{margin:0 0 4px;font-size:16px}.modify-label{margin:10px 0 4px;font-size:14px;font-weight:700}' +
+      '.modify-choices{display:flex;flex-wrap:wrap;gap:6px}' +
+      '.modify-choice{min-height:40px;padding:6px 12px;border:1px solid #D6D3CA;border-radius:10px;background:#fff;color:#2f2f2b;font:inherit}' +
+      '.modify-choice.on{background:#2f2f2b;border-color:#2f2f2b;color:#fff;font-weight:700}' +
+      '.modify-choice[disabled]{opacity:.45;cursor:not-allowed}' +
+      '.modify-preview{margin:10px 0 0;font-weight:700}.modify-error{margin:8px 0 0;color:#C84B4B;font-weight:600}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
+
+  function renderStopCard(entry) {
+    return '<article class="lookup-card stopped"><h3>' + esc(courseLabel(entry)) + ' · ' + esc(entry.slot) + ' <span class="stop-chip">教室停課</span></h3>' +
+      '<p class="meta">' + esc(entry.dateLabel) + '<br>' + esc(entry.time) + ' · ' + esc(entry.floor) + '</p>' +
+      '<p class="stop-text">' + esc(entry.text) + '</p></article>';
+  }
+
+  function renderWaitCard(entry) {
+    return '<article class="lookup-card waiting"><h3>' + esc(courseLabel(entry)) + ' · ' + esc(entry.slot) + ' <span class="wait-chip">目前候補第 ' + esc(entry.position) + ' 位</span></h3>' +
+      '<p class="meta">' + esc(entry.dateLabel) + '<br>' + esc(entry.time) + ' · ' + esc(entry.floor) + '</p>' +
+      '<p class="hint">' + esc(entry.promoteFromLabel) + ' 以前有人取消，就會自動遞補。</p>' +
+      '<button class="ghost danger-line" type="button" data-action="ask-cancel-wait" data-row="' + esc(entry.row) + '">取消候補</button></article>';
+  }
+
+  function renderModal() {
+    if (state.altPrompt && !state.pendingCancel) return renderAltModal();
+    var booking = state.pendingCancel;
+    if (!booking) return '';
+    var isWait = booking.kind === 'wait';
+    // T-54：取消確認彈窗列出完整課表資訊。
+    var today = todayIso_();
+    var sameDayNote = (!isWait && booking.date && today && booking.date === today)
+      ? '<p class="warn same-day-note">這是今天的課：上課當天才取消會記 1 點，累計 ' + esc((state.info && state.info.penaltyPoints) || 2) + ' 點會暫停線上預約 ' + esc((state.info && state.info.penaltyDays) || 7) + ' 天。</p>'
+      : '';
+    return '<div class="modal-back" data-action="close-modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="cancel-title">' +
+      '<h3 id="cancel-title">' + (isWait ? '要取消這筆候補嗎？' : '要取消這筆預約嗎？') + '</h3>' +
+      '<dl class="facts cancel-facts">' +
+        fact('日期', booking.dateLabel) +
+        fact('課程', courseLabel(booking)) +
+        fact('樓層', booking.floor) +
+        fact('時段', booking.slot + ' ' + booking.time) +
+      '</dl>' + sameDayNote +
+      (isWait ? '' : deadlineHtml_(booking.date, true, booking)) +
+      '<div class="row">' +
+        '<button class="ghost" type="button" data-action="close-modal">先不要</button>' +
+        '<button class="danger" type="button" data-action="confirm-cancel"' + (state.busy ? ' disabled' : '') + '>' + (state.busy ? '取消送出中，請稍候…' : (isWait ? '取消候補' : '確定取消')) + '</button>' +
+      '</div>' + sendStatusHtml() + '</div></div>';
+  }
+
+  function renderAltModal() {
+    var a = state.altPrompt;
+    var meta = slotMeta(a.slot) || { label: a.slot };
+    return '<div class="modal-back" data-action="alt-close"><div class="modal alt-modal" role="dialog" aria-modal="true" aria-labelledby="alt-title">' +
+      '<h3 id="alt-title">另一樓層還有空位</h3>' +
+      '<p>另一樓層（' + esc(a.altFloor) + '）同日同時段（' + esc(meta.label) + '）還有 ' + esc(a.remaining) + ' 位可直接預約，要改約有空位的樓層嗎？</p>' +
+      '<div class="row">' +
+        '<button class="ghost" type="button" data-action="alt-keep">仍要候補原樓層（' + esc(a.floor) + '）</button>' +
+        '<button class="primary" type="button" data-action="alt-book">改約 ' + esc(a.altFloor) + '</button>' +
+      '</div></div></div>';
+  }
+
+  function topbar(title, sub) {
+    return '<div class="topbar"><button class="icon-btn" type="button" data-action="back" aria-label="返回">‹</button><div><h2>' + esc(title) + '</h2>' +
+      (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div>' + (state.view === 'calendar' ? tourReplayBtn_() : '') + '</div>';
+  }
+
+  function renderBanner() {
+    if (state.error) return '<div class="banner bad" role="alert">' + esc(state.error) + '</div>';
+    if (state.notice) return '<div class="banner ok" role="status">' + esc(state.notice) + '</div>';
+    return '';
+  }
+
+  function fact(label, value) {
+    return '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>';
+  }
+
+  function slotFoot(info) {
+    var parts = [];
+    var slots = info.slots || [];
+    for (var i = 0; i < slots.length; i++) parts.push(slots[i].label + ' ' + slots[i].time);
+    return esc(parts.join(' · '));
+  }
+
+  function courseIdOf(value) {
+    var id = (value && value.course) ? value.course : value;
+    if (id === '拼布證書' || id === '拼布課' || id === '拼布課程') return '拼布';
+    return id || '';
+  }
+
+  function courseLabel(value) {
+    if (value && value.courseLabel) return value.courseLabel;
+    var id = courseIdOf(value);
+    var info = courseInfo(id);
+    if (info && info.label) return info.label;
+    if (id === '拼布') return '拼布證書';
+    return id;
+  }
+
+  // v20：混班那層的標示用短名稱「袋物、洋裁共用座位」（照袋物、洋裁、拼布的順序）。
+  function sharedNames(ids) {
+    var order = ['袋物', '洋裁', '拼布'];
+    var list = (ids || []).slice().sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
+    return list.map(function (id) { return id === '拼布' ? '拼布證書' : id; }).join('、');
+  }
+
+  function courseNames(ids) {
+    var out = [];
+    var list = ids || [];
+    for (var i = 0; i < list.length; i++) out.push(courseLabel(list[i]));
+    return out.join('、');
+  }
+
+  function courseInfo(id) {
+    var key = courseIdOf(id);
+    var courses = (state.info && state.info.courses) || [];
+    for (var i = 0; i < courses.length; i++) if (courses[i].id === key) return courses[i];
+    if (state.avail && courseIdOf(state.avail.course) === key) {
+      return { id: key, label: state.avail.courseLabel || (key === '拼布' ? '拼布證書' : key), classroom: state.avail.classroom, floor: state.avail.floor, noLimit: !!state.avail.fullDayOnly };
+    }
+    return null;
+  }
+
+  function slotMeta(id) {
+    var slots = (state.info && state.info.slots) || [];
+    for (var i = 0; i < slots.length; i++) if (slots[i].id === id) return slots[i];
+    if (id === '上午') return { id: id, label: '上午', time: '9:00–12:00' };
+    if (id === '下午') return { id: id, label: '下午', time: '13:00–17:00' };
+    if (id === '全天') return { id: id, label: '全天', time: '9:00–17:00' };
+    return null;
+  }
+
+  // v16：每個時段只有一層樓的狀態（day.morning / afternoon / fullDay 已經是「本樓優先」選好的那一層）。
+  function slotState(day, slot) {
+    if (slot === '上午') return day.morning;
+    if (slot === '下午') return day.afternoon;
+    if (slot === '全天') return day.fullDay;
+    return null;
+  }
+
+  function slotFloor(day, slot) {
+    var st = slotState(day, slot);
+    return (st && st.floor) || '';
+  }
+
+  function slotBookable(day, slot) {
+    var st = slotState(day, slot);
+    return !!(st && st.bookable);
+  }
+
+  function isBookableDay(day) {
+    return day.morning.bookable || day.afternoon.bookable || day.fullDay.bookable;
+  }
+
+  function monthKeys() {
+    var days = (state.avail && state.avail.days) || [];
+    var list = [];
+    var seen = {};
+    for (var i = 0; i < days.length; i++) {
+      var key = days[i].date.slice(0, 7);
+      if (!seen[key]) { seen[key] = true; list.push(key); }
+    }
+    return list;
+  }
+
+  function daysInMonth(month) {
+    var days = (state.avail && state.avail.days) || [];
+    var list = [];
+    for (var i = 0; i < days.length; i++) {
+      if (days[i].date.slice(0, 7) === month) list.push(days[i]);
+    }
+    return list;
+  }
+
+  function findDay(date) {
+    var days = (state.avail && state.avail.days) || [];
+    for (var i = 0; i < days.length; i++) if (days[i].date === date) return days[i];
+    return null;
+  }
+
+  function monthLabel(key) {
+    var parts = String(key || '').split('-');
+    if (parts.length < 2) return '';
+    return parts[0] + '年' + Number(parts[1]) + '月';
+  }
+
+  function formatDay(day) {
+    var parts = day.date.split('-');
+    return Number(parts[0]) + '年' + Number(parts[1]) + '月' + Number(parts[2]) + '日（' + day.weekdayLabel + '）';
+  }
+
+  function seatMark(remaining) {
+    return remaining <= 0 ? '滿' : String(remaining);
+  }
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+
+  // ===========================================================================
+  // T-54：同學端介面與流程優化
+  // ===========================================================================
+  var UNCERTAIN_MSG = '暫時無法確認結果，請先查詢「我的預約」確認是否已送出，避免重複預約。';
+
+  function pad2_(n) { return (n < 10 ? '0' : '') + n; }
+
+  // 台北時間（UTC+8）的今天。優先用伺服器給的 today。
+  function todayIso_() {
+    if (state.info && state.info.today) return state.info.today;
+    if (state.avail && state.avail.today) return state.avail.today;
+    try {
+      var d = new Date(Date.now() + 8 * 3600 * 1000);
+      return d.getUTCFullYear() + '-' + pad2_(d.getUTCMonth() + 1) + '-' + pad2_(d.getUTCDate());
+    } catch (err) { return ''; }
+  }
+
+  // 日期加減天數：用 UTC 算日曆日，不受裝置時區影響。
+  function addDaysIso_(iso, delta) {
+    var p = String(iso || '').split('-');
+    if (p.length !== 3) return '';
+    var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + Number(delta || 0)));
+    return d.getUTCFullYear() + '-' + pad2_(d.getUTCMonth() + 1) + '-' + pad2_(d.getUTCDate());
+  }
+
+  function mdLabel_(iso) {
+    var p = String(iso || '').split('-');
+    return p.length === 3 ? Number(p[1]) + '/' + Number(p[2]) : '';
+  }
+
+  // 後端規則：
+  //   取消：assessCancel_ → now.date > 上課日 − CANCEL_CUTOFF_DAYS 就不能取消，所以最後一天是 上課日 − CANCEL_CUTOFF_DAYS 的 23:59。
+  //         CANCEL_CUTOFF_DAYS＝0 時，當天時段開始前仍可取消。
+  //   變更：canModify → 上課日 >= 今天 + WAITLIST_PROMOTE_MIN_DAYS，所以最後一天是 上課日 − 2 的 23:59。
+  function deadlines_(date) {
+    var cancelDays = state.info && typeof state.info.cancelCutoffDays === 'number' ? state.info.cancelCutoffDays : 1;
+    var modifyDays = state.info && typeof state.info.modifyCutoffDays === 'number' ? state.info.modifyCutoffDays : 2;
+    var cancelLast = addDaysIso_(date, -cancelDays);
+    var modifyLast = addDaysIso_(date, -modifyDays);
+    var startMin = null;
+    return {
+      cancelLast: cancelLast,
+      modifyLast: modifyLast,
+      cancelText: cancelDays <= 0 ? mdLabel_(date) + ' 上課前' : mdLabel_(cancelLast) + ' 23:59',
+      modifyText: mdLabel_(modifyLast) + ' 23:59',
+      startMin: startMin
+    };
+  }
+
+  function deadlineText_(date) {
+    var d = deadlines_(date);
+    return '可變更至 ' + d.modifyText + '・可取消至 ' + d.cancelText;
+  }
+
+  // booking（查詢結果）有 canModify／canCancel 時，已經不能做的就不再寫截止日。
+  function deadlineHtml_(date, compact, booking) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return '';
+    var d = deadlines_(date);
+    var parts = [];
+    var canModify = !booking || booking.canModify !== false;
+    if (booking && (booking.modifyLocked)) canModify = false;
+    parts.push(canModify ? '可變更至 ' + d.modifyText : '已不能變更');
+    var canCancel = !booking || booking.canCancel !== false;
+    parts.push(canCancel ? '可取消至 ' + d.cancelText : '已不能線上取消');
+    return '<p class="deadline' + (compact ? ' compact' : '') + '">' + esc(parts.join('・')) + '（台北時間）</p>';
+  }
+
+  // 樓層順序：1樓在前、2樓在後。
+  function floorOrderCmp_(a, b) {
+    var fa = (a && a.floor) || a || '';
+    var fb = (b && b.floor) || b || '';
+    return fa < fb ? -1 : fa > fb ? 1 : 0;
+  }
+
+  function orderedFloors_(day) {
+    return ((day && day.floors) || []).slice().sort(floorOrderCmp_);
+  }
+
+  // 月曆格子的狀態：有位／剩N／候補／額滿。看這天所有樓層的上午、下午、全天。
+  function dayCellStatus_(day) {
+    var floors = orderedFloors_(day);
+    var keys = ['morning', 'afternoon', 'fullDay'];
+    var best = 0;
+    var anyBookable = false;
+    var anyWait = false;
+    var unlimited = false;
+    function scan(st) {
+      if (!st) return;
+      if (st.bookable) {
+        anyBookable = true;
+        if (st.unlimited) unlimited = true;
+        if (typeof st.remaining === 'number' && st.remaining > best) best = st.remaining;
+      } else if (st.waitable) {
+        anyWait = true;
+      }
+    }
+    if (floors.length) {
+      for (var f = 0; f < floors.length; f++) for (var k = 0; k < keys.length; k++) scan(floors[f][keys[k]]);
+    } else {
+      for (var j = 0; j < keys.length; j++) scan(day[keys[j]]);
+    }
+    if (anyBookable) {
+      if (unlimited || best >= 2 || best === 0) return { key: 'open', text: '有位' };
+      return { key: 'few', text: '剩' + best };
+    }
+    if (anyWait) return { key: 'wait', text: '候補' };
+    return { key: 'full', text: '額滿' };
+  }
+
+  // 這天可以直接預約的時段（依 1樓→2樓、上午→下午→全天）。
+  function bookableOffers_(day) {
+    var out = [];
+    var floors = orderedFloors_(day);
+    var slots = ['上午', '下午', '全天'];
+    if (!floors.length || day.closed) return out;
+    for (var f = 0; f < floors.length; f++) {
+      for (var s = 0; s < slots.length; s++) {
+        var st = floors.length > 1 ? floorOwnState(floors[f], slots[s]) : slotState(day, slots[s]);
+        if (st && st.bookable) {
+          out.push({ slot: slots[s], floor: floors.length > 1 ? floors[f].floor : '', floorName: floors[f].floor, remaining: st.remaining, unlimited: !!st.unlimited, multi: floors.length > 1 });
+        }
+      }
+    }
+    return out;
+  }
+
+  // 點了 floor 這層的候補：同一天、同一個時段，另一層還能直接預約嗎？
+  function alternateFloorOpen_(day, slot, floor) {
+    var floors = orderedFloors_(day);
+    if (floors.length < 2 || !floor) return null;
+    for (var i = 0; i < floors.length; i++) {
+      if (floors[i].floor === floor) continue;
+      var st = floorOwnState(floors[i], slot);
+      if (st && st.bookable) return { floor: floors[i].floor, remaining: st.unlimited ? '' : st.remaining };
+    }
+    return null;
+  }
+
+  // 全天候補：這一層上午、下午各剩幾位。
+  function fullDayHalvesLeft_(day, floor) {
+    var floors = orderedFloors_(day);
+    var entry = null;
+    for (var i = 0; i < floors.length; i++) if (!floor || floors[i].floor === floor) { entry = floors[i]; break; }
+    if (!entry && floors.length) entry = floors[0];
+    if (!entry) return null;
+    return {
+      morning: Math.max(0, Number(entry.morning && entry.morning.remaining) || 0),
+      afternoon: Math.max(0, Number(entry.afternoon && entry.afternoon.remaining) || 0)
+    };
+  }
+
+  // ---- 首頁「我的預約」摘要與各課已預約堂數 ----
+  function mineIdentity_() {
+    if (lineBound()) return { contact: state.line.bound.contact, name: state.line.bound.name };
+    var savedNow = loadSaved();
+    if (loadTicket() && savedNow.contact && savedNow.name) return { contact: savedNow.contact, name: savedNow.name };
+    return null;
+  }
+
+  function loadMine() {
+    if (state.mineLoading || !state.info || state.info.lookupEnabled === false) return;
+    if (lineOn() && state.line.checking) return;
+    var id = mineIdentity_();
+    if (!id) { state.mine = null; return; }
+    state.mineLoading = true;
+    callApi('lookupBookings', { contact: id.contact, name: id.name, ticket: loadTicket(), lineSession: lineSessionArg() }).then(function (res) {
+      state.mineLoading = false;
+      state.mineTried = true;
+      handleLineResult(res);
+      if (res && res.ok) {
+        state.mine = res;
+        if (res.ticket) saveTicket(res.ticket);
+      } else {
+        state.mine = null;
+      }
+      if (state.view === 'home') render(true);
+    }).catch(function () {
+      state.mineLoading = false;
+      state.mineTried = true;
+    });
+  }
+
+  function courseQuotaCount_(courseId) {
+    var books = (state.mine && state.mine.bookings) || [];
+    var n = 0;
+    for (var i = 0; i < books.length; i++) {
+      if (courseIdOf(books[i]) === courseId && !books[i].waitlistPromoted) n++;
+    }
+    return n;
+  }
+
+  function courseQuotaHtml(course) {
+    if (!state.mine || course.noLimit) return '';
+    var max = (state.info && state.info.maxUpcoming) || 2;
+    var n = courseQuotaCount_(course.id);
+    var text = n >= max ? '已達 ' + n + '/' + max + ' 堂上限' : '已預約 ' + n + '/' + max + ' 堂';
+    return '<span class="badge quota' + (n >= max ? ' full' : '') + '">' + esc(text) + '</span>';
+  }
+
+  function renderMineSummary() {
+    var id = mineIdentity_();
+    var lookupOff = state.info && state.info.lookupEnabled === false;
+    if (!id || lookupOff) {
+      return '<section class="mine-card mine-guest"><div><strong>我的預約</strong><p>查詢、變更或取消已經約好的課。</p></div>' +
+        '<button class="ghost" type="button" data-action="lookup">查詢我的預約</button></section>';
+    }
+    if (!state.mine) {
+      return '<section class="mine-card"><div><strong>我的預約</strong><p>' + (state.mineLoading ? '正在讀取你的預約…' : '點右邊查看你的預約。') + '</p></div>' +
+        '<button class="ghost" type="button" data-action="lookup">查看全部</button></section>';
+    }
+    var books = (state.mine.bookings || []).slice().sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      var rank = { '上午': 0, '全天': 1, '下午': 2 };
+      return (rank[a.slot] || 0) - (rank[b.slot] || 0);
+    });
+    var waits = state.mine.waitlist || [];
+    var body;
+    if (books.length) {
+      var next = books[0];
+      body = '<p class="mine-next"><span class="mine-label">下一堂課</span><strong>' + esc(next.dateLabel) + '</strong>' +
+        '<span>' + esc(courseLabel(next)) + ' · ' + esc(next.floor) + ' · ' + esc(next.slot + ' ' + next.time) + '</span></p>' +
+        deadlineHtml_(next.date, true, next) +
+        (books.length > 1 ? '<p class="hint">另外還有 ' + esc(books.length - 1) + ' 堂預約' + (waits.length ? '、' + esc(waits.length) + ' 筆候補' : '') + '</p>' : (waits.length ? '<p class="hint">另外有 ' + esc(waits.length) + ' 筆候補</p>' : ''));
+    } else {
+      body = '<p class="mine-next"><span>' + (waits.length ? '目前沒有預約，有 ' + esc(waits.length) + ' 筆候補中。' : '目前沒有尚未上課的預約。') + '</span></p>';
+    }
+    if (state.mine.lock) body += '<p class="hint">停權中，暫停到 ' + esc(state.mine.lock.untilLabel) + '。</p>';
+    return '<section class="mine-card"><div class="mine-head"><strong>我的預約</strong>' +
+      '<button class="link-btn" type="button" data-action="lookup">查看全部</button></div>' + body + '</section>';
+  }
+
+  // ---- 加入手機行事曆（.ics）----
+  function icsSupported_() {
+    return typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function';
+  }
+
+  function slotTimes_(slot, timeText) {
+    var m = /(\d{1,2}):(\d{2})\s*[–\-~]\s*(\d{1,2}):(\d{2})/.exec(String(timeText || ''));
+    if (m) return { start: pad2_(Number(m[1])) + m[2] + '00', end: pad2_(Number(m[3])) + m[4] + '00' };
+    var meta = slotMeta(slot);
+    if (meta && meta.time && meta.time !== timeText) return slotTimes_(slot, meta.time);
+    if (slot === '下午') return { start: '130000', end: '170000' };
+    if (slot === '全天') return { start: '090000', end: '170000' };
+    return { start: '090000', end: '120000' };
+  }
+
+  function icsEscape_(text) {
+    return String(text == null ? '' : text).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  }
+
+  function buildIcs_(booking) {
+    var studio = (state.info && state.info.studioName) || '手作森林';
+    var ymd = String(booking.date || '').replace(/-/g, '');
+    var t = slotTimes_(booking.slot, booking.time);
+    var title = studio + '｜' + courseLabel(booking) + ' ' + booking.slot;
+    var place = studio + ' ' + (booking.floor || '');
+    var desc = courseLabel(booking) + ' · ' + (booking.floor || '') + ' · ' + booking.slot + ' ' + (booking.time || '');
+    var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    var uid = 'handmori-' + ymd + '-' + (booking.slot || '') + '-' + (booking.row || Math.floor(Math.random() * 1e9)) + '@handmori';
+    return [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//' + icsEscape_(studio) + '//線上約課//ZH-TW',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'BEGIN:VTIMEZONE',
+      'TZID:Asia/Taipei',
+      'BEGIN:STANDARD',
+      'DTSTART:19700101T000000',
+      'TZOFFSETFROM:+0800',
+      'TZOFFSETTO:+0800',
+      'TZNAME:CST',
+      'END:STANDARD',
+      'END:VTIMEZONE',
+      'BEGIN:VEVENT',
+      'UID:' + uid,
+      'DTSTAMP:' + stamp,
+      'DTSTART;TZID=Asia/Taipei:' + ymd + 'T' + t.start,
+      'DTEND;TZID=Asia/Taipei:' + ymd + 'T' + t.end,
+      'SUMMARY:' + icsEscape_(title),
+      'LOCATION:' + icsEscape_(place),
+      'DESCRIPTION:' + icsEscape_(desc),
+      'END:VEVENT',
+      'END:VCALENDAR',
+      ''
+    ].join('\r\n');
+  }
+
+  function addCalendar() {
+    var booking = state.confirmation;
+    if (!booking || !icsSupported_()) return;
+    try {
+      var blob = new Blob([buildIcs_(booking)], { type: 'text/calendar;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'handmori-' + String(booking.date || '') + '.ics';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (err) {}
+      }, 1000);
+    } catch (err) {}
+  }
+
+  function callApi(name, payload, options) {
+    if (options && options.retry) return callApiRetry_(name, payload, options.onRetry, arguments.length >= 2);
+    return callApiOnce_(name, payload, arguments.length >= 2);
+  }
+
+  function callApiOnce_(name, payload, hasPayload) {
+    if (window.HANDMORI_PREVIEW) {
+      return fetch('/api/' + name, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payload: payload == null ? null : payload })
+      }).then(function (res) { return res.json(); });
+    }
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(function (err) {
+        reject(err);
+      });
+      if (!hasPayload) runner[name]();
+      else runner[name](payload);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // v30（T-44）：同時約課人數多時的溫和自動重試（只重試一次）
+  // 只在「系統忙碌」（伺服器排隊鎖等不到，code 為 busy）或連線失敗／逾時時才重試；
+  // 額滿、停權、重疊、候補已滿等規則判斷的結果一律不重試。
+  // ---------------------------------------------------------------------------
+  var RETRY_NOTICE = '目前同時約課人數較多，系統正在幫你排隊重試一次…';
+  var RETRY_MIN_MS = 1200;
+  var RETRY_JITTER_MS = 1000;
+
+  function isBusyResult(result) {
+    return !!(result && result.ok === false && result.code === 'busy');
+  }
+
+  function retryDelay() {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, RETRY_MIN_MS + Math.floor(Math.random() * RETRY_JITTER_MS));
+    });
+  }
+
+  // 呼叫方式：callApi('名稱', payload, { retry: true, onRetry: fn })＝忙碌或連線失敗時自動重試一次。
+  function callApiRetry_(name, payload, onRetry, hasPayload) {
+    function first() { return hasPayload ? callApiOnce_(name, payload, true) : callApiOnce_(name, payload, false); }
+    function again() {
+      if (onRetry) onRetry(RETRY_NOTICE);
+      return retryDelay().then(first);
+    }
+    return first().then(function (result) {
+      return isBusyResult(result) ? again() : result;
+    }, function () {
+      return again();
+    });
+  }
+
+  function sendStatusHtml() {
+    if (!state.sendStatus) return '';
+    return '<p class="send-status" role="status" aria-live="polite">' + esc(state.sendStatus) + '</p>';
+  }
+
+  // ---------------------------------------------------------------------------
+  // T-59：同學首次使用導覽（首頁歡迎詞＋3 步聚光燈說明卡，共 4 步）。純前端，只在同學約課頁使用。
+  // ---------------------------------------------------------------------------
+  var TOUR_KEY = 'handmori_student_tour_v2_done';
+  var TOUR_DELAY_MS = 350;
+  var tourMemDone = false;
+  var tour = {
+    active: false,
+    step: 0,
+    replay: false,
+    origin: null,
+    root: null,
+    ring: null,
+    card: null,
+    timer: null,
+    placeTimer: null,
+    bound: false,
+    adjusting: false,
+    waitToken: 0,
+    lastFocus: null,
+    // demo45：等待月曆載入時的狀態（loading＝顯示等待卡；fallback＝逾時後改成置中說明卡）
+    loading: false,
+    fallback: false,
+    loadTimer: null,
+    prefetchCourse: '',
+    prefetchResult: null,
+    prefetchPending: false,
+    prefetchSeq: 0,
+    loadSeq: 0
+  };
+  var TOUR_LOAD_TIMEOUT_MS = 8000;
+  var TOUR_STEPS = [
+    {
+      title: '歡迎使用手作森林線上約課系統',
+      text: '花 10 秒鐘帶你快速認識怎麼約課、改期與查詢預約。',
+      note: '',
+      welcome: true
+    },
+    {
+      title: '第 2 步：選日期',
+      text: '先點一個想上課的日期，有標記的代表當天有開課（滿班也能點進去排候補）。',
+      note: ''
+    },
+    {
+      title: '第 3 步：選時段並完成預約',
+      text: '點選想上的課程與時段，按下確認就完成預約了。',
+      note: ''
+    },
+    {
+      title: '第 4 步：查詢、改期或取消',
+      text: '之後想看自己約了哪幾天、改時間或取消，都在這裡操作。',
+      note: ''
+    }
+  ];
+
+  function tourIsDone_() {
+    if (tourMemDone) return true;
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage.getItem(TOUR_KEY) === '1') return true;
+    } catch (err) {}
+    return false;
+  }
+
+  function tourMarkDone_() {
+    tourMemDone = true;
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(TOUR_KEY, '1');
+    } catch (err) {}
+  }
+
+  // 測試用的簡易 DOM 沒有真正的畫面，這時完全不啟動導覽，避免影響既有流程。
+  function tourRealDom_() {
+    try {
+      if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return false;
+      if (typeof document.querySelector !== 'function') return false;
+      var probe = document.createElement('div');
+      return !!(probe && typeof probe.getBoundingClientRect === 'function' && probe.style);
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function tourReplayBtn_() {
+    return '<button class="tour-replay" type="button" data-action="tour-replay" aria-label="使用教學">？使用教學</button>';
+  }
+
+  function tourViewport_() {
+    var w = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 375;
+    var h = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 667;
+    return { w: w, h: h };
+  }
+
+  function tourMainReady_() {
+    if (!state.info) return false;
+    if (state.line && state.line.checking) return false;
+    if (state.pendingCancel || state.altPrompt) return false;
+    if (state.view === 'home') return !state.loading || !!state.info;
+    if (state.view === 'calendar') return !!state.avail && !state.loading;
+    return false;
+  }
+
+  function tourAfterRender_() {
+    if (!tourRealDom_()) return;
+    try {
+      if (tour.active) {
+        if (state.view === 'linebind' || !state.info) { tourClose_(false); return; }
+        // demo45：等待中或逾時說明卡期間，月曆一畫出來就換成正式的步驟內容並框選。
+        if ((tour.loading || tour.fallback) && (tour.step === 1 || tour.step === 2) && tourCalendarShown_()) {
+          tour.waitToken++;
+          tour.loading = false;
+          tour.fallback = false;
+          tourClearLoadTimer_();
+          if (!state.selectedDate || !findDay(state.selectedDate)) {
+            tour.adjusting = true;
+            try { ensureSelection(); } catch (err2) {}
+            tour.adjusting = false;
+            if (state.selectedDate) { render(true); return; }
+          }
+          tourShowStep_();
+          return;
+        }
+        if (!tour.adjusting) tourPlaceSoon_();
+        return;
+      }
+      tourMaybeAutoStart_();
+    } catch (err) {}
+  }
+
+  function tourMaybeAutoStart_() {
+    if (tour.timer || tourIsDone_() || !tourMainReady_()) return;
+    tour.timer = setTimeout(function () {
+      tour.timer = null;
+      try {
+        if (tour.active || tourIsDone_() || !tourMainReady_()) return;
+        tourStart_(false);
+      } catch (err) {}
+    }, TOUR_DELAY_MS);
+  }
+
+  function tourSnapshotOrigin_() {
+    return {
+      view: state.view,
+      course: state.course,
+      month: state.month,
+      selectedDate: state.selectedDate,
+      selectedFloor: state.selectedFloor,
+      selectedSlot: state.selectedSlot,
+      mode: state.mode,
+      avail: state.avail,
+      loading: state.loading
+    };
+  }
+
+  function tourStart_(replay) {
+    if (!tourRealDom_() || !state.info) return;
+    if (tour.timer) { clearTimeout(tour.timer); tour.timer = null; }
+    if (tour.active) tourRemoveDom_();
+    tour.replay = !!replay;
+    tour.origin = tourSnapshotOrigin_();
+    tour.active = true;
+    tour.step = 0;
+    tour.lastFocus = null;
+    try { tour.lastFocus = document.activeElement || null; } catch (err) {}
+    tourBindWindow_();
+    tourGoStep_(0);
+    // demo45：歡迎卡出現在首頁時，先在背景讀取導覽會打開的那門課的月曆資料。
+    tourPrefetch_();
+  }
+
+  // 導覽會打開的課程：原本就在某門課的月曆上就用那門課，否則用第一門課（與 tourEnsureCalendar_ 相同）。
+  function tourCourseId_() {
+    var courses = (state.info && state.info.courses) || [];
+    var o = tour.origin;
+    if (o && o.course && o.avail && courseInfo(o.course)) return o.course;
+    return courses.length ? courses[0].id : '';
+  }
+
+  function tourPrefetch_() {
+    var id = tourCourseId_();
+    if (!id) return;
+    if (tour.prefetchCourse === id && (tour.prefetchPending || tour.prefetchResult)) return;
+    if (state.view === 'calendar' && state.course === id && state.avail) {
+      tour.prefetchCourse = id;
+      tour.prefetchResult = state.avail;
+      tour.prefetchPending = false;
+      return;
+    }
+    tour.prefetchCourse = id;
+    tour.prefetchResult = null;
+    tour.prefetchPending = true;
+    var seq = ++tour.prefetchSeq;
+    callApi('getAvailability', id, { retry: true }).then(function (result) {
+      if (seq !== tour.prefetchSeq) return;
+      tour.prefetchPending = false;
+      if (result && result.ok) tour.prefetchResult = result;
+      tourPrefetchArrived_();
+    }, function () {
+      if (seq !== tour.prefetchSeq) return;
+      tour.prefetchPending = false;
+      tourPrefetchArrived_();
+    });
+  }
+
+  // 預先讀取完成：如果導覽正在等這門課的月曆，就直接套用，不再重讀一次。
+  function tourPrefetchArrived_() {
+    if (!tour.active || (tour.step !== 1 && tour.step !== 2)) return;
+    if (state.view !== 'calendar' || state.course !== tour.prefetchCourse || state.avail) return;
+    if (tour.prefetchResult) tourApplyAvail_(tour.prefetchResult);
+    else if (state.loading && tour.loadSeq === 0) {
+      // 預先讀取失敗：改用一般讀取。
+      tour.loadSeq = 1;
+      loadAvailability(state.course);
+    }
+  }
+
+  function tourApplyAvail_(result) {
+    state.loading = false;
+    state.sendStatus = '';
+    state.error = '';
+    state.avail = result;
+    var startMonth = (result.calendarStart || result.today || '').slice(0, 7);
+    if (!state.month || monthKeys().indexOf(state.month) < 0) state.month = startMonth;
+    ensureSelection();
+    try { history.replaceState(snapshot(), ''); } catch (err) {}
+    render();
+  }
+
+  function tourCalendarReady_() {
+    return state.view === 'calendar' && !!state.avail && !state.loading;
+  }
+
+  // 第 1、2 步需要月曆畫面：如果目前在首頁或其他頁，先打開第一門課的月曆（不影響網址紀錄）。
+  // 月曆畫面已經畫出來（有月曆格子，或讀取失敗的錯誤畫面）。
+  function tourCalendarShown_() {
+    if (state.view !== 'calendar' || state.loading) return false;
+    if (state.avail) return true;
+    try { return !!(document.querySelector && document.querySelector('#app .panel, #app .error, #app [data-action="retry-calendar"]')); } catch (err) { return false; }
+  }
+
+  // 第 1、2 步需要月曆畫面：如果目前在首頁或其他頁，先打開第一門課的月曆（不影響網址紀錄）。
+  // demo45：優先使用歡迎卡出現時預先讀取的資料，避免重複讀取。
+  function tourEnsureCalendar_(cb) {
+    if (tourCalendarReady_()) {
+      if (!state.selectedDate || !findDay(state.selectedDate)) {
+        tour.adjusting = true;
+        ensureSelection();
+        render(true);
+        tour.adjusting = false;
+      }
+      cb(true);
+      return;
+    }
+    var courses = (state.info && state.info.courses) || [];
+    if (!courses.length) { cb(false); return; }
+    var keep = state.view === 'calendar' && state.course;
+    if (!keep) {
+      var id = tourCourseId_();
+      tour.adjusting = true;
+      state.course = id;
+      state.avail = null;
+      state.selectedDate = '';
+      state.selectedFloor = '';
+      state.selectedSlot = '';
+      state.month = '';
+      state.view = 'calendar';
+      state.error = '';
+      tour.adjusting = false;
+      if (tour.prefetchCourse === id && tour.prefetchResult) {
+        tourApplyAvail_(tour.prefetchResult);
+      } else if (tour.prefetchCourse === id && tour.prefetchPending) {
+        // 預先讀取還在進行：等它回來（tourPrefetchArrived_），不再另外讀一次。
+        state.loading = true;
+        tour.loadSeq = 0;
+        render();
+      } else {
+        tour.loadSeq = 1;
+        loadAvailability(id);
+      }
+    } else if (!state.avail && !state.loading) {
+      tour.loadSeq = 1;
+      loadAvailability(state.course);
+    }
+    tourWaitFor_(tourCalendarShown_, cb, TOUR_LOAD_TIMEOUT_MS);
+  }
+
+  function tourEnsureHome_(cb) {
+    if (state.view !== 'home') {
+      tour.adjusting = true;
+      state.view = 'home';
+      state.error = '';
+      render(true);
+      tour.adjusting = false;
+      loadMine();
+    }
+    cb(true);
+  }
+
+  function tourWaitFor_(pred, cb, timeoutMs) {
+    var token = ++tour.waitToken;
+    var started = new Date().getTime();
+    var limit = timeoutMs || 5000;
+    function tick() {
+      if (!tour.active || token !== tour.waitToken) return;
+      var ok = false;
+      try { ok = pred(); } catch (err) {}
+      if (ok) { cb(true); return; }
+      if (new Date().getTime() - started >= limit) { cb(false); return; }
+      setTimeout(tick, 100);
+    }
+    setTimeout(tick, 60);
+  }
+
+  function tourClearLoadTimer_() {
+    if (tour.loadTimer) { clearTimeout(tour.loadTimer); tour.loadTimer = null; }
+  }
+
+  // demo45：月曆還沒畫出來時，立刻把導覽卡換成等待狀態（不會停留在上一步的內容）。
+  function tourShowLoading_(index) {
+    if (!tour.active) return;
+    tour.loading = true;
+    tour.fallback = false;
+    tourMount_();
+    var q = function (sel) { return tour.root.querySelector(sel); };
+    q('.hm-tour-badge').textContent = (index + 1) + ' / ' + TOUR_STEPS.length;
+    q('.hm-tour-title').textContent = TOUR_STEPS[index].title;
+    q('.hm-tour-text').innerHTML = '<span class="hm-tour-spin" aria-hidden="true"></span>' +
+      (index === 2 ? '正在準備時段，請稍候…' : '正在準備月曆，請稍候…');
+    var note = q('.hm-tour-note');
+    note.textContent = '';
+    note.hidden = true;
+    var prev = q('.hm-tour-prev');
+    var next = q('.hm-tour-next');
+    prev.style.visibility = 'visible';
+    prev.disabled = true;
+    next.disabled = true;
+    next.textContent = '下一步';
+    tour.card.style.visibility = 'visible';
+    tourPlace_();
+  }
+
+  // 逾時仍未載入：顯示該步驟的說明，置中、不框選，讓同學不會卡住。
+  function tourShowFallback_(index) {
+    if (!tour.active) return;
+    tour.loading = false;
+    tour.fallback = true;
+    tourClearLoadTimer_();
+    tourMount_();
+    var step = TOUR_STEPS[index];
+    var q = function (sel) { return tour.root.querySelector(sel); };
+    q('.hm-tour-badge').textContent = (index + 1) + ' / ' + TOUR_STEPS.length;
+    q('.hm-tour-title').textContent = step.title;
+    q('.hm-tour-text').textContent = step.text;
+    var note = q('.hm-tour-note');
+    note.textContent = index === 2 ? '月曆載入後，日期下方會列出當天的課程時段，點選想上的時段即可。' : '月曆載入後，請在月曆上點一個想上課的日期。';
+    note.hidden = false;
+    var prev = q('.hm-tour-prev');
+    var next = q('.hm-tour-next');
+    prev.disabled = false;
+    next.disabled = false;
+    prev.style.visibility = 'visible';
+    next.textContent = '下一步';
+    tour.card.style.visibility = 'visible';
+    tourPlace_();
+  }
+
+  function tourGoStep_(index) {
+    if (!tour.active) return;
+    if (index < 0) index = 0;
+    if (index > TOUR_STEPS.length - 1) index = TOUR_STEPS.length - 1;
+    tour.step = index;
+    tour.waitToken++;
+    tour.loading = false;
+    tour.fallback = false;
+    tourClearLoadTimer_();
+    var after = function (ok) {
+      if (!tour.active) return;
+      tourClearLoadTimer_();
+      tour.loading = false;
+      tour.fallback = ok === false && (index === 1 || index === 2) && !tourCalendarShown_();
+      tourMount_();
+      tourShowStep_();
+    };
+    if (index === 0 || index === 3) tourEnsureHome_(after);
+    else {
+    var ready = tourCalendarReady_() || tourCalendarShown_();
+    if (!ready && tour.root) tourShowLoading_(index);
+      tourEnsureCalendar_(after);
+    }
+    if (tour.loading) {
+      tourClearLoadTimer_();
+      var token = tour.waitToken;
+      tour.loadTimer = setTimeout(function () {
+        tour.loadTimer = null;
+        if (!tour.active || token !== tour.waitToken || !tour.loading) return;
+        tour.fallback = false;
+        tourShowFallback_(index);
+      }, TOUR_LOAD_TIMEOUT_MS);
+    }
+  }
+
+  function tourMount_() {
+    if (tour.root && tour.root.parentNode) return;
+    var root = document.createElement('div');
+    root.className = 'hm-tour';
+    root.id = 'hm-tour';
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-labelledby', 'hm-tour-title');
+    root.innerHTML = '<div class="hm-tour-block"></div>' +
+      '<div class="hm-tour-ring" aria-hidden="true"></div>' +
+      '<div class="hm-tour-card" tabindex="-1">' +
+        '<div class="hm-tour-top"><span class="hm-tour-badge"></span>' +
+          '<button class="hm-tour-skip" type="button" data-tour="skip">略過</button></div>' +
+        '<h3 class="hm-tour-title" id="hm-tour-title"></h3>' +
+        '<p class="hm-tour-text"></p>' +
+        '<p class="hm-tour-note" hidden></p>' +
+        '<div class="hm-tour-actions">' +
+          '<button class="hm-tour-prev" type="button" data-tour="prev">上一步</button>' +
+          '<button class="hm-tour-next" type="button" data-tour="next">下一步</button>' +
+        '</div>' +
+      '</div>';
+    root.addEventListener('click', tourOnClick_);
+    document.body.appendChild(root);
+    tour.root = root;
+    tour.ring = root.querySelector('.hm-tour-ring');
+    tour.card = root.querySelector('.hm-tour-card');
+    if (document.body.classList) document.body.classList.add('hm-tour-open');
+  }
+
+  function tourRemoveDom_() {
+    if (tour.root && tour.root.parentNode) tour.root.parentNode.removeChild(tour.root);
+    tour.root = null;
+    tour.ring = null;
+    tour.card = null;
+    if (document.body && document.body.classList) document.body.classList.remove('hm-tour-open');
+  }
+
+  function tourOnClick_(event) {
+    var node = event.target;
+    while (node && node !== tour.root) {
+      if (node.getAttribute && node.getAttribute('data-tour')) break;
+      node = node.parentNode;
+    }
+    if (!node || node === tour.root || !node.getAttribute) return;
+    var act = node.getAttribute('data-tour');
+    if (tour.loading && act !== 'skip') return;
+    if (act === 'skip') tourClose_(true);
+    else if (act === 'prev') tourGoStep_(tour.step - 1);
+    else if (act === 'next') {
+      if (tour.step >= TOUR_STEPS.length - 1) tourClose_(true, true);
+      else tourGoStep_(tour.step + 1);
+    }
+  }
+
+  function tourOnKey_(event) {
+    if (!tour.active) return;
+    var key = event.key || '';
+    if (key === 'Escape' || key === 'Esc' || event.keyCode === 27) {
+      if (event.preventDefault) event.preventDefault();
+      tourClose_(true, tour.step >= TOUR_STEPS.length - 1);
+    }
+  }
+
+  function tourOnMove_() {
+    if (tour.active) tourPlaceSoon_();
+  }
+
+  function tourBindWindow_() {
+    if (tour.bound) return;
+    tour.bound = true;
+    try {
+      window.addEventListener('resize', tourOnMove_);
+      window.addEventListener('scroll', tourOnMove_);
+      window.addEventListener('orientationchange', tourOnMove_);
+      document.addEventListener('keydown', tourOnKey_);
+    } catch (err) {}
+  }
+
+  function tourUnbindWindow_() {
+    if (!tour.bound) return;
+    tour.bound = false;
+    try {
+      window.removeEventListener('resize', tourOnMove_);
+      window.removeEventListener('scroll', tourOnMove_);
+      window.removeEventListener('orientationchange', tourOnMove_);
+      document.removeEventListener('keydown', tourOnKey_);
+    } catch (err) {}
+  }
+
+  // 關閉導覽：done＝看完或略過（記成已看過）；回到開始導覽前的畫面。
+  function tourClose_(done, stayHome) {
+    if (!tour.active) return;
+    tour.active = false;
+    tour.waitToken++;
+    tour.loading = false;
+    tour.fallback = false;
+    tourClearLoadTimer_();
+    if (done) tourMarkDone_();
+    tourRemoveDom_();
+    tourUnbindWindow_();
+    var o = tour.origin;
+    tour.origin = null;
+    if (o && stayHome) o.view = 'home';
+    if (o) {
+      try {
+        tour.adjusting = true;
+        var changed = state.view !== o.view || state.course !== o.course;
+        state.view = o.view;
+        state.course = o.course;
+        state.month = o.month;
+        state.selectedDate = o.selectedDate;
+        state.selectedFloor = o.selectedFloor;
+        state.selectedSlot = o.selectedSlot;
+        state.mode = o.mode;
+        if (o.view === 'calendar') {
+          state.avail = o.avail;
+          state.loading = !!o.loading && !o.avail;
+        }
+        tour.adjusting = false;
+        if (changed || o.view === 'calendar') {
+          render();
+          if (state.view === 'home') loadMine();
+          if (state.view === 'calendar' && state.course && !state.avail) loadAvailability(state.course);
+        }
+      } catch (err) { tour.adjusting = false; }
+    }
+    try { if (tour.lastFocus && tour.lastFocus.focus) tour.lastFocus.focus(); } catch (err2) {}
+  }
+
+  function tourTargets_() {
+    var list = [];
+    var sels;
+    if (tour.step === 0) return list;
+    if (tour.loading || tour.fallback) return list;
+    if (tour.step === 1) sels = ['.month-bar', '.week', '.grid'];
+    else if (tour.step === 2) sels = ['section.panel'];
+    else sels = ['section.mine-card'];
+    for (var i = 0; i < sels.length; i++) {
+      var found = document.querySelectorAll ? document.querySelectorAll('#app ' + sels[i]) : [];
+      for (var j = 0; j < found.length; j++) list.push(found[j]);
+    }
+    if (tour.step === 3 && !list.length) {
+      var btn = document.querySelector('#app [data-action="lookup"]');
+      if (btn) list.push(btn);
+    }
+    return list;
+  }
+
+  function tourUnionRect_(nodes) {
+    var box = null;
+    for (var i = 0; i < nodes.length; i++) {
+      var r = nodes[i].getBoundingClientRect ? nodes[i].getBoundingClientRect() : null;
+      if (!r || (!r.width && !r.height)) continue;
+      if (!box) box = { top: r.top, left: r.left, right: r.right, bottom: r.bottom };
+      else {
+        if (r.top < box.top) box.top = r.top;
+        if (r.left < box.left) box.left = r.left;
+        if (r.right > box.right) box.right = r.right;
+        if (r.bottom > box.bottom) box.bottom = r.bottom;
+      }
+    }
+    if (!box) return null;
+    box.width = box.right - box.left;
+    box.height = box.bottom - box.top;
+    return box;
+  }
+
+  function tourScrollToTarget_(nodes, cb) {
+    if (!nodes.length) { cb(); return; }
+    var vp = tourViewport_();
+    var box = tourUnionRect_(nodes);
+    if (box) {
+      var fits = box.height < vp.h * 0.6;
+      var visible = box.top >= 8 && box.bottom <= vp.h - 8;
+      if (!visible || !fits) {
+        var y = (window.pageYOffset || document.documentElement.scrollTop || 0) + box.top - (fits ? Math.max(16, (vp.h - box.height) / 2 - 60) : 16);
+        if (y < 0) y = 0;
+        try { window.scrollTo(0, y); } catch (err) {}
+      }
+    }
+    setTimeout(cb, 40);
+  }
+
+  function tourShowStep_() {
+    if (!tour.active || !tour.root) return;
+    var step = TOUR_STEPS[tour.step];
+    var q = function (sel) { return tour.root.querySelector(sel); };
+    q('.hm-tour-badge').textContent = (tour.step + 1) + ' / ' + TOUR_STEPS.length;
+    q('.hm-tour-title').textContent = step.title;
+    q('.hm-tour-text').textContent = step.text;
+    var note = q('.hm-tour-note');
+    var targets = tourTargets_();
+    var noteText = step.note;
+    if (!targets.length && (tour.step === 1 || tour.step === 2)) noteText = '請先在首頁點一門課，進入月曆後就會看到這裡說的位置。';
+    if (tour.fallback && (tour.step === 1 || tour.step === 2)) {
+      noteText = tour.step === 2 ? '月曆載入後，日期下方會列出當天的課程時段，點選想上的時段即可。' : '月曆載入後，請在月曆上點一個想上課的日期。';
+    }
+    note.textContent = noteText || '';
+    note.hidden = !noteText;
+    q('.hm-tour-prev').style.visibility = tour.step === 0 ? 'hidden' : 'visible';
+    q('.hm-tour-prev').disabled = false;
+    q('.hm-tour-next').disabled = false;
+    q('.hm-tour-next').textContent = tour.step >= TOUR_STEPS.length - 1 ? '開始約課' : (tour.step === 0 ? '開始導覽' : '下一步');
+    tour.card.style.visibility = 'hidden';
+    var token = tour.waitToken;
+    tourScrollToTarget_(targets, function () {
+      if (!tour.active || token !== tour.waitToken) return;
+      tourPlace_();
+      tour.card.style.visibility = 'visible';
+      try { tour.card.focus(); } catch (err) {}
+    });
+  }
+
+  function tourPlaceSoon_() {
+    if (tour.placeTimer) return;
+    tour.placeTimer = setTimeout(function () {
+      tour.placeTimer = null;
+      if (tour.active && tour.root) tourPlace_();
+    }, 30);
+  }
+
+  function tourPlace_() {
+    if (!tour.root || !tour.card || !tour.ring) return;
+    var vp = tourViewport_();
+    var margin = 12;
+    var gap = 14;
+    var pad = 6;
+    var box = tourUnionRect_(tourTargets_());
+    var card = tour.card;
+    var welcome = tour.step === 0 || tour.loading || tour.fallback;
+    var sheet = !box || box.height > vp.h * 0.62;
+    var ring = tour.ring;
+    tour.root.className = welcome ? 'hm-tour hm-tour-dim' : 'hm-tour';
+    if (box && !sheet) {
+      var top = Math.max(2, box.top - pad);
+      var left = Math.max(2, box.left - pad);
+      var right = Math.min(vp.w - 2, box.right + pad);
+      var bottom = Math.min(vp.h - 2, box.bottom + pad);
+      ring.style.display = 'block';
+      ring.style.top = top + 'px';
+      ring.style.left = left + 'px';
+      ring.style.width = Math.max(0, right - left) + 'px';
+      ring.style.height = Math.max(0, bottom - top) + 'px';
+      box = { top: top, bottom: bottom, left: left, right: right, height: bottom - top };
+    } else {
+      ring.style.display = 'none';
+    }
+    var cardW = Math.min(360, vp.w - margin * 2);
+    card.style.width = cardW + 'px';
+    card.className = 'hm-tour-card';
+    var cardH = card.offsetHeight || 200;
+    var x;
+    var y;
+    if (welcome) {
+      ring.style.display = 'none';
+      card.className = 'hm-tour-card hm-tour-welcome';
+      if (tour.loading) card.className += ' hm-tour-loading';
+      x = Math.round((vp.w - cardW) / 2);
+      y = Math.round((vp.h - cardH) / 2);
+    } else if (sheet) {
+      card.className = 'hm-tour-card hm-tour-sheet';
+      x = Math.round((vp.w - cardW) / 2);
+      y = vp.h - cardH - margin - 8;
+    } else {
+      var below = vp.h - box.bottom - gap - margin;
+      var above = box.top - gap - margin;
+      if (below >= cardH) {
+        y = box.bottom + gap;
+        card.className = 'hm-tour-card hm-tour-below';
+      } else if (above >= cardH) {
+        y = box.top - gap - cardH;
+        card.className = 'hm-tour-card hm-tour-above';
+      } else {
+        card.className = 'hm-tour-card hm-tour-sheet';
+        y = vp.h - cardH - margin - 8;
+      }
+      x = Math.round((box.left + box.right) / 2 - cardW / 2);
+    }
+    if (x < margin) x = margin;
+    if (x + cardW > vp.w - margin) x = vp.w - margin - cardW;
+    if (y < margin) y = margin;
+    if (y + cardH > vp.h - margin) y = Math.max(margin, vp.h - margin - cardH);
+    card.style.left = Math.round(x) + 'px';
+    card.style.top = Math.round(y) + 'px';
+  }
+})();
+</script>
+</body>
+</html>
