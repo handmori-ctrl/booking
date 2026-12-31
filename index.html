@@ -45,6 +45,11 @@
       demo: 'https://script.google.com/macros/s/AKfycbz3wplix-IMkMO9kajgexTKQjrKC-yi7CAk3FFzfyGSQqYYuCyDR3tR2MvZ1nxtpYs6/exec',
       live: 'https://script.google.com/macros/s/AKfycbwiHLX1DeYPOq4eb6k_LiNQekljZHr2QewpeWPuFYBBY809Umsqqz49116-hADkVIVePQ/exec'
     };
+    // 同學約課頁網址：示範版（?env=demo）改開 GitHub Pages 獨立版（去除 Google 橫幅）；正式版維持原本 Apps Script 網址。
+    var STUDENT_PAGE_URLS = {
+      demo: 'https://handmori-ctrl.github.io/booking/student-demo.html',
+      live: GAS_EXEC_URLS.live
+    };
     var DEFAULT_TARGET = 'live';
     var FETCH_TIMEOUT_MS = 20000;
     // =============================================
@@ -53,6 +58,7 @@
     var requested = params.env || params.target;
     var target = (requested && GAS_EXEC_URLS[requested]) ? requested : DEFAULT_TARGET;
     var GAS_EXEC_URL = GAS_EXEC_URLS[target];
+    var STUDENT_PAGE_URL = STUDENT_PAGE_URLS[target];
 
     // 老師後台不走 LINE：直接轉過去。
     if (params.page === 'admin') {
@@ -103,7 +109,7 @@
 
     // 直接用一般網址（填手機＋姓名）。不帶任何 LINE 資料。
     function plainButton() {
-      return { label: '不用 LINE，直接開啟約課頁', href: GAS_EXEC_URL, kind: 'ghost' };
+      return { label: '不用 LINE，直接開啟約課頁', href: STUDENT_PAGE_URL, kind: 'ghost' };
     }
 
     function retryButton() {
@@ -158,7 +164,7 @@
       Promise.race([req, timeout]).then(function (data) {
         clearTimeout(timer);
         if (data && data.ok && data.ticket) {
-          window.location.replace(GAS_EXEC_URL + '?lt=' + encodeURIComponent(data.ticket));
+          window.location.replace(STUDENT_PAGE_URL + '?lt=' + encodeURIComponent(data.ticket));
           return;
         }
         show((data && data.message) || 'LINE 登入沒有成功。', [retryButton(), plainButton()]);
