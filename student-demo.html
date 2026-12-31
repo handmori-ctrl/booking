@@ -1977,7 +1977,8 @@
       '</div>' +
       '<div class="week">' + headHtml + '</div>' +
       '<div class="grid">' + cells + '</div>' +
-      '<div class="legend">' + (state.avail.fullDayOnly ? '<span>有標示「全天」的日子才有課</span>' : '<span>休＝不開放</span>') + '<span>有位＝可以直接預約 · 剩1＝只剩 1 位 · 候補＝額滿可候補 · 額滿＝沒有位子</span>' + (monthHasSpecial(days) ? '<span class="sp-key">有特別課程</span>' : '') + '<span>可約到 ' + esc(state.avail.windowEndLabel) + '</span></div>';
+      // demo50：月曆下方說明列移除，只在當月有特別課程時保留那一個圖例。
+      (monthHasSpecial(days) ? '<div class="legend"><span class="sp-key">有特別課程</span></div>' : '');
   }
 
   function renderDayCell(day) {
