@@ -1977,7 +1977,7 @@
       '</div>' +
       '<div class="week">' + headHtml + '</div>' +
       '<div class="grid">' + cells + '</div>' +
-      // demo50：月曆下方說明列移除，只在當月有特別課程時保留那一個圖例。
+      // demo51：月曆下方說明列移除，只在當月有特別課程時保留那一個圖例。
       (monthHasSpecial(days) ? '<div class="legend"><span class="sp-key">有特別課程</span></div>' : '');
   }
 
@@ -2181,7 +2181,6 @@
     var waitPos = wst ? (wst.waitCount || 0) + 1 : 1;
     var minDays = (state.info && state.info.waitlistMinDays) || 2;
     var maxWait = (state.info && state.info.maxWaitlist) || 2;
-    var notifyText = lineBound() ? '遞補成功時會用 LINE 通知你。' : '請留意首頁「我的預約」或老師的通知。';
     var fullDayWait = '';
     if (waiting && state.selectedSlot === '全天' && slotNow) {
       var halves = fullDayHalvesLeft_(day, state.selectedFloor);
@@ -2192,7 +2191,7 @@
     var waitBox = waiting
       ? '<div class="wait-note"><strong>這個時段已額滿，你會是候補第 ' + esc(waitPos) + ' 位。</strong>' +
         fullDayWait +
-        '<span>上課前 ' + esc(minDays) + ' 天以前' + (floorLabel ? esc(floorLabel) : '這一層') + '有人取消，系統會自動幫你遞補上課。' + notifyText + '候補只會遞補同一層空出的位子。</span></div>'
+        '<span>釋出空位時系統會<b>自動</b>幫你遞補排課。請留意官方 LINE 的通知。若不能來上課請提前取消。</span></div>'
       : '';
     return topbar(waiting ? '加入候補' : '填寫預約', course.label + ' · ' + floorLabel) + renderBanner() + waitBox + overflowNote +
       '<form data-form="book" novalidate>' +
