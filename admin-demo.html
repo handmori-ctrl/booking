@@ -1053,6 +1053,28 @@
   .conflict-counts.has { background: var(--cream-bg); border-color: var(--cream-bd); color: var(--amber-tx); font-weight: 600; }
   .conflict-banner { font-weight: 700; }
 
+  /* T-63：過期約課紀錄保留姓名、以淡色顯示 */
+  .book .bhead.past { color: var(--muted); }
+  .book .slotcell.past { cursor: default; }
+  .name.past { color: #9C968E; font-weight: 500; opacity: 0.56; }
+  .name.past .cs, .name.past .pm, .name.past .ws, .name.past .ov { opacity: 0.65; }
+  .name.past:hover, .name.past:active { opacity: 0.85; }
+  .student.past { opacity: 0.58; background: #FAF8F5; }
+  .student.past .who strong { color: var(--muted); }
+
+  /* T-63：未滿班點擊候補的提醒樣式（方案 A 行內 / 方案 C 彈窗；方案 B 沿用 .toast） */
+  .wait-notfull-inline {
+    margin: 6px 0 4px; padding: 8px 12px; border-radius: 10px;
+    font-size: 14px; font-weight: 700; line-height: 1.45;
+    background: var(--red-soft, #FDECEB); border: 1px solid var(--red-bd, #E8B4B0); color: var(--red, #B3261E);
+  }
+  .wait-notfull-inline.day { margin: -6px 0 12px; }
+  .toast { z-index: 70; }
+  .wait-warn-shade { z-index: 60; }
+  .wait-warn-modal { max-width: 360px; text-align: center; }
+  .wait-warn-modal h3 { margin: 0 0 8px; font-size: 18px; color: var(--red, #B3261E); }
+  .wait-warn-modal .add-row { justify-content: center; margin-top: 14px; }
+
   /* T-53：現場登記／登記候補「搜尋既有同學」與標題旁的「剩餘名額」 */
   .dialog[data-form="add"] .seat-pill {
     display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 999px; vertical-align: 1px;
@@ -1213,6 +1235,8 @@
     lookupEnabled: true,
     view: 'login',
     today: '',
+    dayWaitWarn: '',
+    waitModal: '',
     date: '',
     day: null,
     book: null,
@@ -1394,6 +1418,11 @@
     // v22：老師後台登記候補。
     else if (action === 'add-wait') openAdd(node.getAttribute('data-floor'), node.getAttribute('data-course'), node.getAttribute('data-slot'), node.getAttribute('data-date'), 'wait');
     else if (action === 'add-mode') setAddMode(node.getAttribute('data-value'));
+    else if (action === 'close-wait-modal') {
+      if (node.classList && node.classList.contains('shade') && event.target !== node) return;
+      state.waitModal = '';
+      render(true);
+    }
     else if (action === 'wait-override') submitWait(true);
     // T-53：搜尋既有同學。
     else if (action === 'pick-student') choosePickedStudent(node.getAttribute('data-index'));
@@ -1897,6 +1926,7 @@
   function openAdd(floor, course, slot, date, mode) {
     state.person = null;
     state.menu = false;
+    state.dayWaitWarn = '';
     state.form = {
       floor: floor || '1樓',
       course: course || '袋物',
@@ -1921,10 +1951,97 @@
     if (state.form.mode === 'wait') scheduleWaitInfo();
   }
 
+  // T-63：未滿班點擊「候補」的提醒文字與顯示位置設定。
+  // 'inline'（方案 A，預設）：候補按鈕正下方行內紅字
+  // 'toast'（方案 B）：畫面底部浮動提示條
+  // 'modal'（方案 C）：置中提醒彈窗（附「知道了」按鈕）
+  var WAIT_NOTFULL_MSG = '沒滿班不能排候補';
+  var WAIT_NOTFULL_STYLE = 'modal';
+
+  function waitNotFullStyle() {
+    if (typeof window !== 'undefined' && window.__WAIT_NOTFULL_STYLE__) return window.__WAIT_NOTFULL_STYLE__;
+    try {
+      var qs = (typeof location !== 'undefined' && location && location.search) ? location.search : '';
+      var m = /[?&]waitWarnStyle=(inline|toast|modal|A|B|C)\b/i.exec(qs);
+      if (m) {
+        var v = m[1].toLowerCase();
+        if (v === 'a' || v === 'inline') return 'inline';
+        if (v === 'b' || v === 'toast') return 'toast';
+        if (v === 'c' || v === 'modal') return 'modal';
+      }
+    } catch (e) {}
+    return WAIT_NOTFULL_STYLE;
+  }
+
+  function isSlotNotFull(form) {
+    var st = seatStatus(form);
+    return !!(st && (st.kind === 'open' || st.kind === 'unlimited'));
+  }
+
+  function firstFullSlotOnDay(day) {
+    if (!day || !day.rooms) return null;
+    for (var i = 0; i < day.rooms.length; i++) {
+      var room = day.rooms[i];
+      if (!room || room.closed || room.pinbu) continue;
+      var halves = [room.morning, room.afternoon];
+      for (var h = 0; h < halves.length; h++) {
+        var half = halves[h];
+        if (!half || half.closed || half.open === false || half.unlimited) continue;
+        var cap = Number(half.capacity || 0);
+        var booked = Number(half.booked || 0);
+        if (cap > 0 && booked >= cap) {
+          var c = (half.courses && half.courses[0]) || (room.courses && room.courses[0]) || room.course || '袋物';
+          return { floor: room.floor, course: c, slot: half.slot || (h === 0 ? '上午' : '下午') };
+        }
+      }
+    }
+    return null;
+  }
+
+  function triggerWaitNotFullWarn(context) {
+    var style = waitNotFullStyle();
+    if (style === 'toast') {
+      if (state.form) state.form.waitNotFullWarn = '';
+      state.dayWaitWarn = '';
+      showToast(WAIT_NOTFULL_MSG);
+      if (state.toast) state.toast.noUndo = true;
+      render(true);
+      return;
+    }
+    if (style === 'modal') {
+      if (state.form) state.form.waitNotFullWarn = '';
+      state.dayWaitWarn = '';
+      state.waitModal = WAIT_NOTFULL_MSG;
+      render(true);
+      return;
+    }
+    // 方案 A（inline，預設）
+    if (context === 'day') {
+      state.dayWaitWarn = WAIT_NOTFULL_MSG;
+    } else if (state.form) {
+      state.form.waitNotFullWarn = WAIT_NOTFULL_MSG;
+    }
+    render(true);
+  }
+
   // v22c：日檢視最上方的「＋ 登記上課」「＋ 登記候補」。預設課程、樓層、時段依這天實際開課的樓層決定，老師可在彈窗裡改。
   function openDayAdd(mode, date) {
     date = date || (state.day && state.day.date) || state.date;
-    var rooms = (state.day && state.day.date === date && state.day.rooms) || [];
+    var dayObj = state.day && state.day.date === date ? state.day : null;
+    var rooms = (dayObj && dayObj.rooms) || [];
+    if (mode === 'wait' && dayObj) {
+      var fullSlot = firstFullSlotOnDay(dayObj);
+      if (!fullSlot) {
+        triggerWaitNotFullWarn('day');
+        return;
+      }
+      openAdd(fullSlot.floor, fullSlot.course, fullSlot.slot, date, 'wait');
+      if (state.form) {
+        syncFloorForCourse();
+        render(true);
+      }
+      return;
+    }
     var pick = null;
     for (var i = 0; i < rooms.length && !pick; i++) {
       if (!rooms[i].closed) pick = rooms[i];
@@ -1987,8 +2104,13 @@
 
   function setAddMode(mode) {
     if (!state.form) return;
+    if (mode === 'wait' && isSlotNotFull(state.form)) {
+      triggerWaitNotFullWarn('dialog');
+      return;
+    }
     state.form.mode = mode === 'wait' ? 'wait' : 'book';
     state.form.warn = '';
+    state.form.waitNotFullWarn = '';
     state.form.fullHint = false;
     state.error = '';
     render(true);
@@ -2032,6 +2154,10 @@
   function submitWait(override) {
     var form = state.form;
     if (!form || state.loading) return;
+    if (isSlotNotFull(form)) {
+      triggerWaitNotFullWarn('dialog');
+      return;
+    }
     var gen = bumpLoad();
     state.loading = true;
     state.error = '';
@@ -2167,6 +2293,7 @@
       state.form.slot = '全天';
     }
     state.form.warn = '';
+    state.form.waitNotFullWarn = '';
     state.form.fullHint = false;
     if (field === 'course') syncFloorForCourse();
     render(true);
@@ -3274,7 +3401,8 @@
   }
 
   function renderBookHead(day, column) {
-    var cls = 'bhead' + (day.isToday ? ' today' : '') + (day.holidayName ? ' holiday' : '') + (isWeekendDay_(day) ? ' wknd' : '');
+    var dayIsPast = !!(day.isPast || (day.date && state.today && day.date < state.today));
+    var cls = 'bhead' + (day.isToday ? ' today' : '') + (dayIsPast ? ' past' : '') + (day.holidayName ? ' holiday' : '') + (isWeekendDay_(day) ? ' wknd' : '');
     return '<header class="' + cls + '" style="grid-column:' + column + ';grid-row:1" data-row="head" data-action="open-day" data-date="' + esc(day.date) + '" role="button" tabindex="0" aria-label="打開' + esc(day.date) + '的日檢視">' +
       '<div class="d">' + day.dayNumber + (day.monthLabel ? '<span class="mon">' + esc(day.monthLabel) + '</span>' : '') + '</div>' +
       '<div class="w">' + esc(day.weekdayLabel) + '</div>' +
@@ -3348,7 +3476,8 @@
     var pinbu = !half.closed && !!room.pinbu;
     var addCourse = pinbu ? '拼布' : room.course;
     var addSlot = pinbu ? '全天' : half.slot;
-    var open = half.closed ? '' : ' data-action="add" data-date="' + esc(day.date) + '" data-floor="' + esc(room.floor) + '" data-course="' + esc(addCourse) + '" data-slot="' + esc(addSlot) + '" tabindex="0"';
+    var dayIsPast = !!(day.isPast || (day.date && state.today && day.date < state.today));
+    var open = (half.closed || dayIsPast) ? '' : ' data-action="add" data-date="' + esc(day.date) + '" data-floor="' + esc(room.floor) + '" data-course="' + esc(addCourse) + '" data-slot="' + esc(addSlot) + '" tabindex="0"';
     var count = seatCountText(half);
     var mix = room.mixed && !half.closed ? '<span class="mixchip">混班</span>' : '';
     var meta = half.closed ? '' : '<div class="slotmeta"><span>' + esc(half.slot) + mix + '</span><span>' + count + overCapChip(half) + '</span></div>';
@@ -3368,7 +3497,7 @@
       for (var w = 0; w < waits.length; w++) wn.push('<span>#' + (waits[w].promoteRank || (w + 1)) + ' ' + esc(waits[w].name) + '</span>');
       waitLine = '<div class="waitline" title="候補（依登記順序）"><em>候補</em>' + wn.join(' ') + '</div>';
     }
-    return '<div class="slotcell ' + kind + ' ' + band + (pinbu ? ' pinbu' : '') + (room.mixed ? ' mixed' : '') + closed + (isWeekendDay_(day) ? ' wknd' : '') + '" style="grid-column:' + column + ';grid-row:' + row + '" data-row="' + kind + '-' + band + '"' + open + '>' +
+    return '<div class="slotcell ' + kind + ' ' + band + (pinbu ? ' pinbu' : '') + (room.mixed ? ' mixed' : '') + closed + (dayIsPast ? ' past' : '') + (isWeekendDay_(day) ? ' wknd' : '') + '" style="grid-column:' + column + ';grid-row:' + row + '" data-row="' + kind + '-' + band + '"' + open + '>' +
       meta + label + special + '<div class="names">' + names + '</div>' + waitLine + '</div>';
   }
 
@@ -3451,10 +3580,15 @@
     return '<span class="ws" title="候補遞補成功' + (student.promotedAt ? ' ' + esc(student.promotedAt) : '') + '，不計入每門課 2 堂">候補成功</span>';
   }
 
+  function isPastStudent(student) {
+    return !!(student && (student.isPast || (student.date && state.today && student.date < state.today)));
+  }
+
   function renderBookName(student, room) {
-    // 週約課本不顯示取消的人（後端已經濾掉）；缺席用淡色保留。
+    // 週約課本不顯示取消的人（後端已經濾掉）；過期與缺席都保留姓名、以淡色顯示。
     var pc = pendingCancelFor(student.row);
     var cls = 'name';
+    if (isPastStudent(student)) cls += ' past';
     if (student.status === '已上課') cls += ' done';
     else if (student.status === '缺席') cls += ' miss';
     if (student.nameTail) cls += ' clash';
@@ -3484,11 +3618,13 @@
 
   // v22c：整個日檢視只有最上面這兩顆主按鈕；點進去在彈窗裡自己選課程、樓層、時段。
   function renderDayMainActions(day) {
+    if (day && day.isPast) return '';
     var date = day.date || state.date || '';
+    var warnHtml = state.dayWaitWarn ? '<p class="wait-notfull-inline day" role="alert">⚠ ' + esc(state.dayWaitWarn) + '</p>' : '';
     return '<div class="day-main-actions" role="group" aria-label="登記">' +
       '<button class="regbtn" type="button" data-action="day-add" data-mode="book" data-date="' + esc(date) + '">＋ 登記上課</button>' +
       '<button class="tiny waitbtn" type="button" data-action="day-add" data-mode="wait" data-date="' + esc(date) + '">＋ 登記候補</button>' +
-      '</div>';
+      '</div>' + warnHtml;
   }
 
   // 整天（兩間教室）休館的入口。個別教室的設定放在各自的區塊裡。
@@ -3755,7 +3891,7 @@
         // T-47：單日卡片也加上「變更課程／時段」，顯示條件和週約課本的預約詳情相同。
         (canModifyPerson(student)
           ? '<button class="tiny modify-open" type="button" data-action="modify-open" data-row="' + esc(student.row) + '">變更課程／時段</button>' : '');
-    return '<article class="student' + (student.promotedRecent ? ' promoted' : '') + (pc ? ' pending-cancel' : '') + '"><div class="who"><strong>' + esc(student.displayName || student.name) + ' ' + courseChipFull(student.course) + stamp + overLimitChip(student) + promotedSuccessChip(student) + '</strong><span class="status ' + statusClass + '">' + esc(statusText) + '</span></div>' +
+    return '<article class="student' + (isPastStudent(student) ? ' past' : '') + (student.promotedRecent ? ' promoted' : '') + (pc ? ' pending-cancel' : '') + '"><div class="who"><strong>' + esc(student.displayName || student.name) + ' ' + courseChipFull(student.course) + stamp + overLimitChip(student) + promotedSuccessChip(student) + '</strong><span class="status ' + statusClass + '">' + esc(statusText) + '</span></div>' +
       promotedLine(student) +
       '<div class="meta">' + esc(student.contact) + penaltyChips(student) + '</div>' + flag + note +
       '<div class="actions">' + actionsHtml + '</div></article>';
@@ -3944,7 +4080,7 @@
   }
 
   function renderDialogs() {
-    return renderAddDialog() + renderNoteDialog() + renderClosureDialog() + renderSpecialDialog() + renderPinbuDialog() + renderPerson() + renderRestoreAsk() + renderNoShowAsk() + renderNotifyDialog() + renderStopDialog() + renderLineDialog() + renderPendingCancels() + renderToast();
+    return renderAddDialog() + renderNoteDialog() + renderClosureDialog() + renderSpecialDialog() + renderPinbuDialog() + renderPerson() + renderRestoreAsk() + renderNoShowAsk() + renderNotifyDialog() + renderStopDialog() + renderLineDialog() + renderWaitModal() + renderPendingCancels() + renderToast();
   }
 
   // T-55：變更前衝突檢查。從目前日檢視資料算出這天（指定樓層、時段）目前的預約與候補筆數，全天只算 1 筆。
@@ -4147,11 +4283,21 @@
     return html + '</div>';
   }
 
+  function renderWaitModal() {
+    if (!state.waitModal) return '';
+    return '<div class="shade wait-warn-shade" data-action="close-wait-modal">' +
+      '<div class="dialog wait-warn-modal" role="alertdialog" aria-modal="true">' +
+        '<h3>⚠ ' + esc(state.waitModal) + '</h3>' +
+        '<p class="meta">這個時段目前還有空位，請直接使用「現場登記」。</p>' +
+        '<div class="add-row"><button class="primary" type="button" data-action="close-wait-modal">知道了</button></div>' +
+      '</div></div>';
+  }
+
   function renderToast() {
     var toast = state.toast;
     if (!toast || hasPendingCancels()) return '';
     return '<div class="toast" role="status"><span>' + esc(toast.text) + '</span>' +
-      '<button type="button" class="toast-undo" data-action="undo">復原</button>' +
+      (toast.noUndo ? '' : '<button type="button" class="toast-undo" data-action="undo">復原</button>') +
       '<button type="button" class="toast-x" data-action="toast-close" aria-label="關閉">×</button></div>';
   }
 
@@ -4698,7 +4844,7 @@
       : '<p class="meta">備註只有你填寫時才會寫入。休館和額滿不能登記；老師登記不受每門課 2 堂上限限制，超過時會照樣登記並提醒「超堂」。</p>';
     return '<div class="shade" data-action="close"><form class="dialog' + (wait ? ' wait-mode' : '') + '" data-form="add">' +
       '<h2>' + (wait ? '登記候補' : '現場登記') + '</h2><p>' + esc((form.date || '') + ' · ' + courseLabel(form.course || '') + ' · ' + (form.floor || '') + ' · ' + (form.slot || '')) + seatPill(form) + '</p>' +
-      modes + banner() + fullHint + warn +
+      modes + (form.waitNotFullWarn ? '<p class="wait-notfull-inline" role="alert">⚠ ' + esc(form.waitNotFullWarn) + '</p>' : '') + banner() + fullHint + warn +
       '<p>課程</p><div class="choices">' + courses + '</div>' +
       '<p>樓層</p>' + floorChoices(form) +
       '<p>時段</p><div class="choices">' + choice('slot', '上午', form.slot) + choice('slot', '下午', form.slot) + choice('slot', '全天', form.slot) + '</div>' +

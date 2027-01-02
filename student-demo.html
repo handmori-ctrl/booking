@@ -1912,7 +1912,7 @@
         '<h2>約課須知</h2>' +
         '<ul>' +
           '<li>請依照課程種類預約上課日</li>' +
-          '<li>袋物、洋裁每種課最多可預約2堂，每上完一堂即可再往後預約課程。</li>' +
+          '<li>袋物、洋裁每種課最多可預約2堂，上課當天額度即補回，可再往後預約課程。</li>' +
           '<li>上課當天才取消課程，或無故未到會記 1 點，累計 2 點暫停使用線上預約系統 7 天。(線上最晚可在上課前一天取消。若臨時不能來，請用 LINE 聯絡教室。)</li>' +
           '<li>候補規則：滿班時才可以排候補，每人最多可預約兩堂，候補成功會自動遞補並於官方 LINE 訊息通知，若不能上課請至約課系統取消。</li>' +
         '</ul>' +
@@ -2209,7 +2209,7 @@
         '<textarea id="student-note" data-field="note" name="note" maxlength="200" placeholder="例如：初學、想做托特包">' + esc(state.draft.note) + '</textarea>' +
         (waiting
           ? '<p class="hint">候補一定要留手機，遞補成功時教室才能通知你。候補不算進預約堂數，每種課程最多同時候補 ' + esc(maxWait) + ' 堂。</p>'
-          : '<p class="hint">送出後就幫你留位子。' + (course.noLimit ? '' : '每種課程最多同時有 ' + esc(state.info ? state.info.maxUpcoming : 2) + ' 堂還沒上的預約。') + '</p>') +
+          : '<p class="hint">送出後就幫你留位子。' + (course.noLimit ? '' : '每種課程最多同時有 ' + esc(state.info ? state.info.maxUpcoming : 2) + ' 堂還沒上的預約（上課當天額度即補回）。') + '</p>') +
         (waiting
           ? '<p class="hint rule-note">遞補成功後會自動轉為正式預約（不需再回覆確認）。' + (lineBound() ? '遞補成功會用 LINE 通知你。' : '請留意預約查詢或老師通知。') + '</p>'
           : deadlineHtml_(state.selectedDate, false)) +
